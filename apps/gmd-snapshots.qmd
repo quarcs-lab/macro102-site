@@ -1,0 +1,242 @@
+---
+title: GMD Snapshots
+subtitle: Every country's economy over its whole recorded history, from the Global Macro Database
+description: Sixteen interactive charts of output, growth, prices, interest rates, money, exchange rates, trade, government budgets and debt, and house prices of 239 countries, from the Global Macro Database, with the Python code to rebuild each chart in Google Colab.
+echo: false
+execute:
+  enabled: false
+format:
+  html:
+    theme:
+      dark:
+      - cosmo
+      - ../_includes/theme-dark.scss
+      light:
+      - cosmo
+      - ../_includes/theme-light.scss
+    highlight-style:
+      dark: ../_includes/highlight-dark.theme
+      light: arrow
+    css: ../_includes/styles.css
+    include-in-header:
+    - ../_includes/plotly-head.html
+    - ../_includes/plotly-theme.html
+    - ../_includes/plotly-controls.html
+    - ../_includes/show-country.html
+    mainfont: Inter
+    monofont: JetBrains Mono
+    fontsize: 1.05em
+    linestretch: 1.6
+    include-before-body: ../_includes/translate.html
+    include-after-body:
+    - ../_includes/book-layout.html
+    - ../_includes/podcast-data.html
+    - ../_includes/podcast-player.html
+    toc: true
+    toc-depth: 2
+    number-sections: false
+    code-tools: false
+    anchor-sections: true
+    smooth-scroll: true
+    link-external-icon: true
+    link-external-newwindow: true
+    grid:
+      sidebar-width: 260px
+      body-width: 990px
+      margin-width: 240px
+    code-copy: true
+    code-overflow: wrap
+    html-math-method: mathjax
+---
+
+The data cover 239 countries, from 1210 to 2031, from the
+[Global Macro Database](https://www.globalmacrodata.com) (GMD, release 2026_09), including its
+projections for the coming years. Each country opens at its earliest year with data, which for some
+countries is centuries ago. Hover over a chart to read its values, compare up to five countries, draw a
+benchmark as a gray reference line, change the years, hide or show the projections, and open the Python
+code under any chart to rebuild it in Google Colab.
+
+These snapshots give a **broad view of each economy over its whole recorded history**: output and growth,
+prices, interest rates and money, exchange rates, spending, trade, government budgets and debt, and house
+prices. Its two companions focus on the [long run](pwt-snapshots.html) (the PWT Snapshots, from the Penn
+World Table) and on the [short run and policy](weo-snapshots.html) (the WEO Snapshots, from the IMF's World
+Economic Outlook).
+
+[← Back to the book](../index.html)
+
+## The snapshot {#snapshot}
+
+```{=html}
+<link rel="stylesheet" href="gmd-snapshots/app.css?v=100da0d386">
+<div id="snap-app" class="snap snap-loading" data-src="gmd-snapshots/snapshots.json?v=c052162ef6" data-default="USA" data-benchmark="USA">
+  <p id="snap-status" role="status">Loading the data…</p>
+  <div class="snap-body">
+    <div class="snap-controls">
+      <div class="snap-field snap-search">
+        <label class="snap-label" for="snap-search">Find a country</label>
+        <input id="snap-search" class="snap-input" type="search" placeholder="Type a name or a code, e.g. Korea, KOR or Soviet Union"
+               autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false"
+               aria-controls="snap-suggest">
+        <ul id="snap-suggest" role="listbox" hidden></ul>
+        <p class="snap-small">Enter or a click shows the country; <b>+ Compare</b> (or Shift+Enter) adds it to the charts.</p>
+      </div>
+      <div class="snap-field">
+        <span class="snap-label">Shown</span>
+        <div id="snap-chips" class="snap-chips"></div>
+        <p id="snap-limit" class="snap-small"></p>
+      </div>
+      <div class="snap-field">
+        <label class="snap-label" for="snap-bench">Benchmark (the gray reference line)</label>
+        <select id="snap-bench" class="snap-select"></select>
+      </div>
+      <div class="snap-field">
+        <div class="snap-yearrow">
+          <span class="snap-label">Years</span>
+          <input id="snap-n0" class="snap-year" type="number" step="1" aria-label="First year"> –
+          <input id="snap-n1" class="snap-year" type="number" step="1" aria-label="Last year">
+          <button id="snap-auto" class="snap-linkbtn" type="button" hidden>earliest available</button>
+        </div>
+        <div class="snap-years">
+          <div class="snap-track"></div><div id="snap-yfill"></div>
+          <input id="snap-y0" type="range" aria-label="First year (slider)">
+          <input id="snap-y1" type="range" aria-label="Last year (slider)">
+        </div>
+      </div>
+      <div class="snap-actions">
+        <label class="snap-check"><input id="snap-proj" type="checkbox" checked> Show the GMD projections</label>
+        <button id="snap-csv" class="snap-btn" type="button">Download CSV</button>
+        <button id="snap-share" class="snap-btn" type="button">Copy link to this view</button>
+        <button id="snap-reset" class="snap-btn" type="button">Reset</button>
+      </div>
+    </div>
+    <div class="snap-quickrow">Quick links: <span id="snap-quick"></span></div>
+    <details id="snap-index">
+      <summary>Browse all 239 countries</summary>
+      <p class="snap-indexlabel">Countries (and former states, with the last year of their data)</p>
+      <ul id="snap-index-grid"></ul>
+    </details>
+    <div id="snap-heading" role="heading" aria-level="3"></div>
+    <p id="snap-benchnote" class="snap-small"></p>
+    <div id="snap-table"></div>
+    <div id="snap-wholebox" class="snap-whole"></div>
+    <div id="snap-grid" class="snap-grid"></div>
+  </div>
+</div>
+<script type="application/json" id="snap-panels">[{"id":"gdppc","title":"Real GDP per capita","series":[{"var":"rGDP_pc_USD","code":"rGDP_pc_USD","label":"Real GDP per capita","decimals":0,"log":true}],"unit":"US dollars of 2015 per person","hint":"Income per person, at 2015 prices and exchange rates. On a ratio scale, a straight line means steady growth: compare the slope before and after the Industrial Revolution, and across countries."},{"id":"growth","title":"Real GDP growth","series":[{"var":"growth","code":"rGDP","change":true,"label":"Real GDP growth","decimals":1}],"unit":"percent per year","zero":true,"average":true,"hint":"The yearly percent change of real GDP. The years below zero are recessions; the dashed line is the average growth over the years shown."},{"id":"infl","title":"Inflation","series":[{"var":"infl","code":"infl","label":"Inflation","decimals":1}],"unit":"percent per year (consumer prices)","zero":true,"hint":"The yearly percent change of consumer prices. A hyperinflation (Germany in 1923) dwarfs everything else: drag over a period to zoom in, and double-click to zoom out."},{"id":"unemp","title":"Unemployment rate","series":[{"var":"unemp","code":"unemp","label":"Unemployment rate","decimals":1}],"unit":"percent of the labor force","hint":"The share of the labor force without a job and looking for one. Look for the Great Depression of the 1930s and the recessions since."},{"id":"rates","title":"Interest rates","series":[{"var":"cbrate","code":"cbrate","label":"Policy rate","decimals":2},{"var":"strate","code":"strate","label":"Short-term rate","decimals":2},{"var":"ltrate","code":"ltrate","label":"Long-term rate","decimals":2}],"unit":"percent per year","zero":true,"hint":"The central bank's policy rate, a short-term market rate (about three months) and a long-term rate (government bonds, about ten years). Long rates are usually higher than short ones."},{"id":"money","title":"Money growth","series":[{"var":"M0_growth","code":"M0","change":true,"label":"Monetary base (M0)","decimals":1},{"var":"M2_growth","code":"M2","change":true,"label":"Broad money (M2)","decimals":1}],"unit":"percent per year","zero":true,"hint":"The yearly percent change of the monetary base (currency and bank reserves) and of broad money (with bank deposits). Over long periods, fast money growth goes with high inflation (panel 3)."},{"id":"fx","title":"Exchange rate","series":[{"var":"USDfx","code":"USDfx","label":"Local currency per US dollar","sig":4,"log":true}],"unit":"units of today's local currency per US dollar","benchmark":false,"hint":"The price of one US dollar in today's local currency (older currencies are converted). Up means the local currency loses value. It has no benchmark line: currencies differ across countries."},{"id":"reer","title":"Real effective exchange rate","series":[{"var":"REER","code":"REER","label":"Real effective exchange rate","decimals":1}],"unit":"index (2015 = 100)","hint":"The value of the currency against the country's trading partners, adjusted for prices. Up means a real appreciation: the country's goods get more expensive relative to foreign goods."},{"id":"spending","title":"Consumption, investment and government spending","series":[{"var":"hcons_GDP","code":"hcons_GDP","label":"Household consumption","decimals":1},{"var":"inv_GDP","code":"inv_GDP","label":"Investment","decimals":1},{"var":"gcons_GDP","code":"gcons_GDP","label":"Government consumption","decimals":1}],"unit":"% of GDP","hint":"Three uses of GDP: what households consume, what is invested (gross capital formation), and what the government consumes. With net exports, they add up to (about) 100%."},{"id":"trade","title":"Exports and imports","series":[{"var":"exports_GDP","code":"exports_GDP","label":"Exports","decimals":1},{"var":"imports_GDP","code":"imports_GDP","label":"Imports","decimals":1}],"unit":"% of GDP","hint":"Goods and services sold to and bought from the rest of the world. Their sum is a measure of openness; small countries trade much more than large ones."},{"id":"ca","title":"Current account balance","series":[{"var":"CA_GDP","code":"CA_GDP","label":"Current account","decimals":1}],"unit":"% of GDP","zero":true,"hint":"What the country earns from the rest of the world minus what it pays (trade, income and transfers). A deficit (below zero) is borrowed from abroad."},{"id":"fiscal","title":"Government revenue and spending","series":[{"var":"govrev_GDP","code":"govrev_GDP","label":"Revenue","decimals":1},{"var":"govtax_GDP","code":"govtax_GDP","label":"Tax revenue","decimals":1},{"var":"govexp_GDP","code":"govexp_GDP","label":"Spending","decimals":1}],"unit":"% of GDP","hint":"The government's revenue (taxes are most of it) and its spending. Spending above revenue is a deficit (panel 13)."},{"id":"balance","title":"Government budget balance","series":[{"var":"govdef_GDP","code":"govdef_GDP","label":"Budget balance","decimals":1}],"unit":"% of GDP (a deficit is negative)","zero":true,"hint":"Revenue minus spending (the GMD's govdef_GDP). Below zero is a deficit, financed by borrowing: look at the wars and the recessions."},{"id":"debt","title":"Government debt","series":[{"var":"govdebt_GDP","code":"govdebt_GDP","label":"Government debt","decimals":1}],"unit":"% of GDP","hint":"What the government owes, relative to a year of GDP. Wars raise it; growth, inflation and budget surpluses bring it down."},{"id":"hpi","title":"Real house prices","series":[{"var":"rHPI","code":"rHPI","label":"Real house prices","decimals":1}],"unit":"index (2015 = 100), adjusted for inflation","hint":"House prices relative to consumer prices. Booms and busts in house prices often come with banking crises (Japan after 1990, the United States, Spain and Ireland after 2006)."},{"id":"size","title":"Size of the economy","series":[{"var":"GDP_USD_bn","code":"nGDP_USD","scale":1000,"label":"GDP","decimals":1,"log":true},{"var":"pop","code":"pop","label":"Population","decimals":2}],"unit":"billions of US dollars (current prices)","axis2":"millions of people","hint":"GDP at market exchange rates (in current dollars, so it includes inflation) and the population. The PWT Snapshots compare incomes at purchasing power parity."}]</script>
+<script type="application/json" id="snap-quicklinks">[["USA","JPN","DEU","GBR","FRA","ITA","CAN"],["CHN","IND","KOR","IDN","TUR","RUS"],["BRA","MEX","ARG","CHL","BOL"],[{"label":"Bolivia and neighbors","c":["BOL","PER","CHL","ARG","BRA"]}],["NGA","ZAF","EGY","KEN"]]</script>
+<script src="gmd-snapshots/gmdcore.js?v=23fc3a0647"></script>
+<script src="gmd-snapshots/app.js?v=86f2cf0652"></script>
+```
+
+## Explore {#explore}
+
+Each question opens the page on the countries, years and chart it is about.
+
+::: {.snap-explore}
+1. **Germany's hyperinflation.** In 1923, German consumer prices rose by more than 100 billion percent in a single year. Compare inflation with the growth of the monetary base (panel 6): when did money start to grow fast, and how quickly did inflation fall back in 1924 and 1925? [Try it →](#c=DEU&y=1914-1930&p=infl){.snap-try}
+2. **The Great Depression.** US real GDP fell four years in a row, from 1930 to 1933, and unemployment rose from about 3% in 1929 to about 25% in 1933. How long did unemployment take to come back down? [Try it →](#c=USA&y=1920-1950&p=unemp){.snap-try}
+3. **Three centuries of British debt.** The United Kingdom's government debt passed 250% of GDP twice: after the Napoleonic wars and after World War II. How did it come down each time, and where is it now? [Try it →](#c=GBR&y=1700-2031&p=debt){.snap-try}
+4. **Interest rates over three centuries.** Long-term interest rates in the United Kingdom, the United States and the Netherlands peaked in 1981 and fell below 1% in 2020. Were the rates of the 1970s and 1980s unusual in the longer history? [Try it →](#c=GBR,USA,NLD&y=1700-2031&s=rates:2&p=rates){.snap-try}
+5. **The end of Bretton Woods.** Until 1971 the yen was fixed at about 360 per US dollar. What happened to the yen and the German currency (shown in today's euros) after the fixed exchange rates ended? [Try it →](#c=JPN,DEU&y=1950-1995&p=fx){.snap-try}
+6. **Japan's bubble.** Real house prices in Japan peaked in 1990 and then fell by more than 40% over the next fifteen years. Compare with Japan's real GDP growth before and after 1990. [Try it →](#c=JPN&y=1970-2031&p=hpi){.snap-try}
+7. **The housing busts of 2007.** Real house prices peaked in 2006 in Ireland and in 2007 in Spain, then fell by more than half in Ireland. What happened to their government debt after the bust? [Try it →](#c=IRL,ESP&y=1995-2031&p=hpi){.snap-try}
+8. **The Covid-19 recession.** In 2020, real GDP fell by about 10% in the United Kingdom and Spain, by about 2% in the United States, and grew in China. Which economies bounced back fastest? [Try it →](#c=GBR,ESP,USA,CHN&y=2010-2031&p=growth){.snap-try}
+9. **The inflation surge.** Inflation peaked at 8-9% in 2022 in the United States, the United Kingdom and Germany. What did Japan see, and what does the GMD project for the next years? [Try it →](#c=USA,GBR,DEU,JPN&y=2010-2031&p=infl){.snap-try}
+10. **Argentina's long inflation.** Argentina's inflation passed 100% in most years from 1975 to 1991 (above 3,000% in 1989) and again in 2023 and 2024. Compare it with the growth of its money supply. [Try it →](#c=ARG&y=1950-2031&p=infl){.snap-try}
+:::
+
+## Notes {#notes}
+
+**Reading the charts.**
+
+- **Years.** Each country opens at its earliest year with any data in the 16 charts, and the charts run to
+  the GMD's last projected year. Most series start much later than the earliest one, so the early years of
+  some charts are empty. Move the slider, type the years, or follow an Explore question to zoom in;
+  **earliest available** goes back to the automatic range.
+- **Actual data and projections.** Solid lines are actual data; dotted lines are the GMD's projections.
+  The GMD flags every projected value; the last year without the flag is the last year of actual data, and
+  every later year counts as a projection. The light gray band marks the projected years of the first
+  country's real GDP growth. Switch **Show the GMD projections** off to keep only the actual data.
+- **Titles.** Each title gives the latest *actual* value of each series in the years shown, with its year.
+  When several countries are compared, the latest values are in the legend.
+- With one country, a chart with several series draws them in blue, green and orange; panel 16 draws the
+  population on its own axis on the right. When several countries are compared, each chart shows one series
+  (choose it above the chart), with one line per country.
+- **Benchmark.** The benchmark is drawn as a gray line in every chart except the exchange rate (whose units
+  differ across countries), so a country can be read against it: the United States by default, or any
+  country. It disappears when it is one of the countries shown; choose **None** to remove it.
+- **Growth rates.** Real GDP growth and money growth are the percent changes from the year before,
+  computed from the GMD's real GDP, M0 and M2. The dashed line in panel 2 is the mean of the yearly growth
+  rates in the years shown (projections included when they are shown).
+- **Former states.** The GMD keeps states that no longer exist (the Soviet Union, Yugoslavia,
+  Czechoslovakia, East Germany and others); their data end with them. The countries that followed them
+  have their own series.
+- **How the GMD is built.** The GMD combines many sources (national statistics, international
+  organizations and economic historians) into one series per country and variable, splicing them where they
+  overlap. Read each series' sources and splice points in its documentation (the links below). Missing years
+  are gaps in the lines.
+
+**The variables.** The data file (and **Download CSV**) has one row per country, year and variable, with
+these columns:
+
+| Column | Definition |
+|---|---|
+| `iso3` | three-letter country code (the GMD's `ISO3`) |
+| `country` | country name (the GMD's `countryname`) |
+| `year` | year |
+| `variable` | the variable (see the table below) |
+| `value` | its value |
+| `status` | "actual" or "GMD projection" (the years after last_actual) |
+| `last_actual` | the last year with an actual (not projected) value of this country and variable |
+
+and these variables, from the GMD's series:
+
+| Panel | Variable | Definition (GMD series) | Unit | Documentation |
+|---|---|---|---|---|
+| 1 | `rGDP_pc_USD` | Real GDP per capita (`rGDP_pc_USD`) | US dollars of 2015 per person | [rGDP.pdf](https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/distribute/documentations/variables/rGDP.pdf) |
+| 2 | `growth` | Real GDP growth (yearly percent change of `rGDP`) | percent per year | [rGDP.pdf](https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/distribute/documentations/variables/rGDP.pdf) |
+| 3 | `infl` | Inflation (`infl`) | percent per year (consumer prices) | [infl.pdf](https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/distribute/documentations/variables/infl.pdf) |
+| 4 | `unemp` | Unemployment rate (`unemp`) | percent of the labor force | [unemp.pdf](https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/distribute/documentations/variables/unemp.pdf) |
+| 5 | `cbrate` | Policy rate (`cbrate`) | percent per year | [cbrate.pdf](https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/distribute/documentations/variables/cbrate.pdf) |
+| 5 | `strate` | Short-term rate (`strate`) | percent per year | [strate.pdf](https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/distribute/documentations/variables/strate.pdf) |
+| 5 | `ltrate` | Long-term rate (`ltrate`) | percent per year | [ltrate.pdf](https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/distribute/documentations/variables/ltrate.pdf) |
+| 6 | `M0_growth` | Monetary base (M0) (yearly percent change of `M0`) | percent per year | [M0.pdf](https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/distribute/documentations/variables/M0.pdf) |
+| 6 | `M2_growth` | Broad money (M2) (yearly percent change of `M2`) | percent per year | [M2.pdf](https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/distribute/documentations/variables/M2.pdf) |
+| 7 | `USDfx` | Local currency per US dollar (`USDfx`) | units of today's local currency per US dollar | [USDfx.pdf](https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/distribute/documentations/variables/USDfx.pdf) |
+| 8 | `REER` | Real effective exchange rate (`REER`) | index (2015 = 100) | [REER.pdf](https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/distribute/documentations/variables/REER.pdf) |
+| 9 | `hcons_GDP` | Household consumption (`hcons_GDP`) | % of GDP | [hcons.pdf](https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/distribute/documentations/variables/hcons.pdf) |
+| 9 | `inv_GDP` | Investment (`inv_GDP`) | % of GDP | [inv.pdf](https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/distribute/documentations/variables/inv.pdf) |
+| 9 | `gcons_GDP` | Government consumption (`gcons_GDP`) | % of GDP | [gcons.pdf](https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/distribute/documentations/variables/gcons.pdf) |
+| 10 | `exports_GDP` | Exports (`exports_GDP`) | % of GDP | [exports.pdf](https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/distribute/documentations/variables/exports.pdf) |
+| 10 | `imports_GDP` | Imports (`imports_GDP`) | % of GDP | [imports.pdf](https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/distribute/documentations/variables/imports.pdf) |
+| 11 | `CA_GDP` | Current account (`CA_GDP`) | % of GDP | [CA_GDP.pdf](https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/distribute/documentations/variables/CA_GDP.pdf) |
+| 12 | `govrev_GDP` | Revenue (`govrev_GDP`) | % of GDP | [overview](https://www.globalmacrodata.com/documentation.html) |
+| 12 | `govtax_GDP` | Tax revenue (`govtax_GDP`) | % of GDP | [overview](https://www.globalmacrodata.com/documentation.html) |
+| 12 | `govexp_GDP` | Spending (`govexp_GDP`) | % of GDP | [overview](https://www.globalmacrodata.com/documentation.html) |
+| 13 | `govdef_GDP` | Budget balance (`govdef_GDP`) | % of GDP (a deficit is negative) | [overview](https://www.globalmacrodata.com/documentation.html) |
+| 14 | `govdebt_GDP` | Government debt (`govdebt_GDP`) | % of GDP | [overview](https://www.globalmacrodata.com/documentation.html) |
+| 15 | `rHPI` | Real house prices (`rHPI`) | index (2015 = 100), adjusted for inflation | [HPI.pdf](https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/distribute/documentations/variables/HPI.pdf) |
+| 16 | `GDP_USD_bn` | GDP (`nGDP_USD` / 1000) | billions of US dollars (current prices) | [nGDP.pdf](https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/distribute/documentations/variables/nGDP.pdf) |
+| 16 | `pop` | Population (`pop`) | millions of people | [pop.pdf](https://gmd-releases.s3.ap-southeast-2.amazonaws.com/data/distribute/documentations/variables/pop.pdf) |
+
+**Rebuild a chart in Python.** Open **Show the Python code** under any chart. The code reflects what the
+page shows (the countries, the benchmark, the years and the projections), reads the GMD with its own
+Python package ([global_macro_data](https://github.com/KMueller-Lab/Global-Macro-Database-Python), release
+2026_09, the one this page shows), and draws the chart with pandas and Plotly Express, so it runs in any
+empty Colab notebook. Change the choices in Step 2 and run the cell again. The page's own data file is
+[gmd_snapshots.csv](https://raw.githubusercontent.com/quarcs-lab/macro102-site/main/data/snapshots/gmd_snapshots.csv), described in its [README](https://github.com/quarcs-lab/macro102-site/blob/main/data/snapshots/GMD_README.md).
+
+**Updates.** The GMD publishes a new release about every quarter, which can revise the recent years and
+the projections. These snapshots use release 2026_09 (September 30, 2026).
+
+## Sources {#sources}
+
+- Data: Müller, K., Xu, C., Lehbib, M., & Chen, Z. (2025). *The Global Macro Database: A New International
+  Macroeconomic Dataset*. NBER Working Paper 33714.
+  [doi:10.3386/w33714](https://doi.org/10.3386/w33714). Release 2026_09,
+  [globalmacrodata.com](https://www.globalmacrodata.com). The GMD is free for academic use and teaching
+  under its [Research Use Terms](https://www.globalmacrodata.com/license.html); for your own work, get
+  the latest data from [globalmacrodata.com](https://www.globalmacrodata.com).
+- Companion pages: the [PWT Snapshots](pwt-snapshots.html), from the Penn World Table 11.0, and the
+  [WEO Snapshots](weo-snapshots.html), from the IMF's *World Economic Outlook*. The charts, code and text of
+  this page are our own.
