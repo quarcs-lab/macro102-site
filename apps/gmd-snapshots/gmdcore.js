@@ -35,6 +35,7 @@
     this.byId = {};
     this.series = {};
     this.defaultBench = (defaults && defaults.benchmark) || "USA";
+    this.startYear = db.start || db.first;                 // the charts' default first year (countries.yaml)
     var self = this;
     panels.forEach(function (p) {
       self.byId[p.id] = p;
@@ -87,8 +88,9 @@
   // ---- state and URL ----------------------------------------------------------------------------
   // state = {countries: [code...], bench: code | "NONE", start, end, auto: bool, proj: bool,
   //          show: {panel: series index}, focus: panel id or null}
-  // auto: the years follow the countries shown, from the first year of any of their series to the last year
-  // of the data (the page opens at the "earliest available" year); moving the years turns it off.
+  // auto: the years follow the countries shown, from the default first year (db.start, 1800) or the first
+  // year of any of their series if that is later, to the last year of the data; moving the years turns it
+  // off ("default years" turns it on again).
   Gmd.prototype.defaults = function (iso) {
     var st = { countries: [iso], bench: this.defaultBench, start: this.db.first, end: this.db.last, auto: true,
                proj: true, show: {}, focus: null };
@@ -100,7 +102,7 @@
   };
   Gmd.prototype.fit = function (st) {
     if (st.auto) {
-      st.start = Math.min(this.firstYear(st.countries), this.db.last - MIN_SPAN);
+      st.start = Math.min(Math.max(this.firstYear(st.countries), this.startYear), this.db.last - MIN_SPAN);
       st.end = this.db.last;
     }
     return st;
