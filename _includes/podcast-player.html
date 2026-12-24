@@ -3,9 +3,12 @@
 (() => {
   const id = location.pathname.split('/').pop().replace(/\.html$/, '');
   const episode = (window.MACRO102_PODCASTS || {})[id];
-  const badge = document.querySelector('main img[alt="Open AI Notebook"]');
-  const line = badge?.closest('p');
+  // The podcast button of _includes/chapter-buttons.html opens the player; without it, the player's own button
+  // goes under the badge line.
+  const tile = document.querySelector('.chapter-buttons [data-podcast-tile]');
+  const line = tile?.closest('.chapter-buttons') || document.querySelector('main img[alt="Open AI Notebook"]')?.closest('p');
   if (!episode || !line || document.getElementById('podcast-' + id)) return;
+  if (tile) tile.querySelector('small').textContent = Math.round(episode.duration / 60) + ' min';
   const base = new URL('../podcasts/player/', location.href);
   const css = document.createElement('link');
   css.rel = 'stylesheet'; css.href = new URL('podcast-player.css', base);
@@ -36,9 +39,19 @@
     syncTheme();
     new MutationObserver(syncTheme).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     line.after(widget);
+    if (tile) {   // the runtime looks for its button inside the widget, so the buttons move into it
+      const launch = widget.querySelector('[data-podcast-toggle]');
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = tile.className; button.innerHTML = tile.innerHTML;
+      for (const name of ['data-podcast-toggle', 'aria-expanded', 'aria-controls'])
+        button.setAttribute(name, launch.getAttribute(name));
+      tile.replaceWith(button);
+      launch.closest('.podcast-launch-row').replaceWith(line);
+    }
     await window.StandardAudioPlayer.init(widget);
   }
   ready.then(mount).catch(() => {
+    if (tile) return;   // its link to the episode on the companion site still works
     const fallback = document.createElement('a');
     fallback.href = new URL('transcripts/podcast-' + id + '.html', base);
     fallback.target = '_blank'; fallback.rel = 'noopener';
