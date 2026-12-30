@@ -1,0 +1,211 @@
+<!-- Book layout (as in the author's metricsai book): the cover above the table of contents, an
+     "On this page" panel on phones, and buttons that hide or show the two sidebars on desktops.
+     Styles: _includes/styles.css ("Book layout"). -->
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  // Path from this page to the site root: book pages load site_libs/ relative to it; the Data Apps
+  // pages (rendered on their own in apps/) and any other page one folder down use "../".
+  function siteRoot() {
+    var s = document.querySelector('script[src*="site_libs/"], link[href*="site_libs/"]');
+    if (s) {
+      var u = s.getAttribute('src') || s.getAttribute('href');
+      return u.slice(0, u.indexOf('site_libs/'));
+    }
+    return /\/(apps|notebooks)\/[^\/]*$/.test(window.location.pathname) ? '../' : '';
+  }
+  function store(key, value) {
+    try { if (value === undefined) return localStorage.getItem(key); localStorage.setItem(key, value); }
+    catch (e) { return null; }
+  }
+
+  /* ── A link to a section by an older number (#c.7-logarithms, now #c.4-logarithms) still opens that section:
+        on the appendix pages, an anchor that is not on the page is matched by the title after the number ── */
+  function openByTitle() {
+    var hash = '';
+    try { hash = decodeURIComponent(window.location.hash.slice(1)); } catch (e) { return; }
+    var number = /^[a-z](\.\d+)+-/;
+    if (!number.test(hash) || document.getElementById(hash)) return;
+    var title = hash.replace(number, '');
+    var found = Array.prototype.filter.call(document.querySelectorAll('main section[id]'), function (x) {
+      return x.id.replace(number, '') === title;
+    });
+    if (found.length === 1) window.location.replace('#' + encodeURIComponent(found[0].id));
+  }
+  openByTitle();
+  window.addEventListener('hashchange', openByTitle);
+
+  var toc = document.getElementById('TOC');
+
+  /* ── The cover above the table of contents (links to the Preface) ── */
+  if (toc) {
+    var root = siteRoot();
+    var cover = document.createElement('a');
+    cover.id = 'toc-cover-image';
+    cover.href = root + 'index.html';
+    cover.title = 'Preface';
+    var img = document.createElement('img');
+    img.src = root + 'images/book-cover-intermediate-macroeconomics.webp';
+    img.alt = 'Cover of Intermediate Macroeconomics: An Interactive Python Approach';
+    img.onerror = function () { cover.remove(); };   // a site without the cover file shows no card
+    cover.appendChild(img);
+    toc.parentNode.insertBefore(cover, toc);
+  }
+
+  /* ── Three buttons under the search box of the sidebar: the interactive data pages of every country,
+        apps/pwt-snapshots.html (the long run, /write-pwt-snapshots), apps/weo-snapshots.html (the
+        short run and policy, /write-weo-snapshots) and apps/gmd-snapshots.html (the whole recorded
+        history, /write-gmd-snapshots) ── */
+  var SNAPSHOTS = [['snapshots', 'apps/pwt-snapshots.html', 'bi-globe2', 'PWT snapshots', 'PWT'],
+                   ['weo', 'apps/weo-snapshots.html', 'bi-graph-up', 'WEO snapshots', 'WEO'],
+                   ['gmd', 'apps/gmd-snapshots.html', 'bi-clock-history', 'GMD snapshots', 'GMD'],
+                   // the For AI page of the hub: the MCP server, llms.txt and the knowledge pack (an absolute address)
+                   ['forai', 'https://quarcs-lab.github.io/macro102-hub/for-ai.html', 'bi-robot', 'For AI', 'AI']];
+  function snapHref(u) { return /^https?:/.test(u) ? u : siteRoot() + u; }
+  var search = document.querySelector('#quarto-sidebar .sidebar-search');
+  if (search && !document.getElementById('sidebar-snapshots')) {
+    // one box for all the buttons, so Quarto's rules for the sidebar's children style the box, not the buttons
+    var links = document.createElement('div');
+    links.className = 'sidebar-snapshot-links';
+    SNAPSHOTS.forEach(function (s) {
+      var snap = document.createElement('a');
+      snap.id = 'sidebar-' + s[0];
+      snap.className = 'sidebar-snapshot';
+      snap.href = snapHref(s[1]);
+      snap.innerHTML = '<i class="bi ' + s[2] + '" aria-hidden="true"></i><span>' + s[3] + '</span>';
+      links.appendChild(snap);
+    });
+    search.parentNode.parentNode.insertBefore(links, search.parentNode.nextSibling);
+  }
+
+  /* ── Pages without the book's sidebar (the Data Apps, Model Apps and snapshot pages in apps/, rendered on
+        their own): a navigation bar above the title with the book and the snapshot pages ── */
+  var mainEl = document.getElementById('quarto-document-content');
+  if (!document.getElementById('quarto-sidebar') && mainEl && !document.getElementById('page-snapnav')) {
+    var nav = document.createElement('nav');
+    nav.id = 'page-snapnav';
+    nav.setAttribute('aria-label', 'Book navigation');
+    [['book', 'index.html', 'bi-book', 'The book']].concat(SNAPSHOTS).forEach(function (s) {
+      var a = document.createElement('a');
+      a.href = snapHref(s[1]);
+      // phones show the short label ("PWT", "WEO", "GMD"), so the four links fit in fewer rows
+      a.innerHTML = '<i class="bi ' + s[2] + '" aria-hidden="true"></i><span class="snapnav-long">' + s[3] +
+        '</span>' + (s[4] ? '<span class="snapnav-short" aria-hidden="true">' + s[4] + '</span>' : '');
+      if (s[4]) a.title = s[3];
+      if (window.location.pathname.slice(-s[1].length) === s[1]) a.setAttribute('aria-current', 'page');
+      nav.appendChild(a);
+    });
+    mainEl.insertBefore(nav, mainEl.firstChild);
+  }
+
+  /* ── Phones: an "On this page" button in Quarto's secondary bar opens a slide-in panel ── */
+  var tocList = toc && toc.querySelector('ul');
+  if (tocList && tocList.children.length) {
+    var overlay = document.createElement('div');
+    overlay.className = 'mobile-toc-overlay';
+    var panel = document.createElement('div');
+    panel.className = 'mobile-toc-panel';
+    var header = document.createElement('div');
+    header.className = 'mobile-toc-header';
+    var title = document.createElement('p');
+    title.className = 'mobile-toc-title';
+    title.textContent = 'On this page';
+    var closeBtn = document.createElement('button');
+    closeBtn.className = 'mobile-toc-close';
+    closeBtn.setAttribute('aria-label', 'Close');
+    closeBtn.innerHTML = '×';
+    header.appendChild(title);
+    header.appendChild(closeBtn);
+    var content = document.createElement('div');
+    content.className = 'mobile-toc-content';
+    // Filled each time the panel opens, like the desktop table of contents: every section, and the
+    // subsections only of the section being read (the last one whose top is above a fifth of the screen)
+    var fillPanel = function () {
+      var copy = tocList.cloneNode(true);
+      copy.classList.remove('collapse'); copy.style.display = 'block';
+      var current = null;
+      copy.querySelectorAll('a.nav-link').forEach(function (a) {
+        a.classList.remove('active');
+        var target = document.getElementById(decodeURIComponent(a.hash.slice(1)));
+        if (target && target.getBoundingClientRect().top <= window.innerHeight / 5) current = a;
+      });
+      if (current) current.classList.add('active');
+      copy.querySelectorAll('ul').forEach(function (u) {
+        var open = current && u.parentNode.contains(current);
+        u.classList.remove('collapse'); u.style.display = open ? 'block' : 'none';
+      });
+      content.innerHTML = '';
+      content.appendChild(copy);
+      content.querySelectorAll('a').forEach(function (a) { a.addEventListener('click', closePanel); });
+    };
+    panel.appendChild(header);
+    panel.appendChild(content);
+    document.body.appendChild(overlay);
+    document.body.appendChild(panel);
+
+    var openPanel = function () {
+      fillPanel();
+      panel.classList.add('active'); overlay.classList.add('active'); document.body.style.overflow = 'hidden';
+    };
+    var closePanel = function () {
+      panel.classList.remove('active'); overlay.classList.remove('active'); document.body.style.overflow = '';
+    };
+    overlay.addEventListener('click', closePanel);
+    closeBtn.addEventListener('click', closePanel);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && panel.classList.contains('active')) closePanel();
+    });
+
+    var bar = document.querySelector('.quarto-secondary-nav .container-fluid');
+    if (bar) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'quarto-btn-toggle btn mobile-toc-nav-btn';
+      btn.setAttribute('aria-label', 'On this page');
+      btn.title = 'On this page';
+      btn.innerHTML = '<i class="bi bi-list-nested"></i>';
+      btn.addEventListener('click', openPanel);
+      var menu = bar.querySelector('.quarto-btn-toggle');
+      if (menu) menu.parentNode.insertBefore(btn, menu.nextSibling); else bar.appendChild(btn);
+    }
+  }
+
+  /* ── Phones: the snapshot links in Quarto's top bar, after its buttons (on desktops the sidebar
+        buttons above stand in for them: the book has no top bar there) ── */
+  var topBar = document.querySelector('.quarto-secondary-nav .container-fluid');
+  if (topBar && !document.getElementById('topbar-snapshots')) {
+    var buttons = topBar.querySelectorAll('.quarto-btn-toggle');
+    var prev = buttons[buttons.length - 1];
+    SNAPSHOTS.forEach(function (s) {
+      var top = document.createElement('a');
+      top.id = 'topbar-' + s[0];
+      top.className = 'btn topbar-snapshot';
+      top.href = snapHref(s[1]);
+      top.title = s[3].replace('snapshots', 'Snapshots');
+      top.innerHTML = '<i class="bi ' + s[2] + '" aria-hidden="true"></i><span>' + s[4] + '</span>';
+      if (prev) prev.parentNode.insertBefore(top, prev.nextSibling); else topBar.appendChild(top);
+      prev = top;
+    });
+  }
+
+  /* ── Desktops: floating chevrons hide or show the book navigation and the table of contents ── */
+  if (window.innerWidth >= 992) {
+    [['left', 'quarto-sidebar', 'left-collapsed', 'Hide or show the book navigation', 'bi-chevron-left'],
+     ['right', 'quarto-margin-sidebar', 'toc-collapsed', 'Hide or show the table of contents', 'bi-chevron-right']]
+      .forEach(function (s) {
+        if (!document.getElementById(s[1])) return;
+        if (store(s[2]) === 'true') document.body.classList.add(s[2]);
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'sidebar-toggle sidebar-toggle-' + s[0];
+        b.setAttribute('aria-label', s[3]);
+        b.title = s[3];
+        b.innerHTML = '<i class="bi ' + s[4] + '"></i>';
+        b.addEventListener('click', function () {
+          document.body.classList.toggle(s[2]);
+          store(s[2], document.body.classList.contains(s[2]));
+        });
+        document.body.appendChild(b);
+      });
+  }
+});
+</script>
