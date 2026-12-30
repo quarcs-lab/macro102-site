@@ -42,6 +42,7 @@ QUESTIONS = [
         "look": "Which sums stay the same, and why?",
         "more": "Move the slider to 8, the purchase of euros by the central bank. Did the country earn anything?",
         "code": "pm.balance_of_payments(transactions=5).plot()",
+        "section": "J.3",
         "minutes": 3,
         "note": "Many students may say that the financial account rises by 50, because money came in. "
                 "Let them commit before anybody moves the slider.",
@@ -54,6 +55,7 @@ QUESTIONS = [
         "look": "Which item turns the surplus of trade into a deficit? Reserves fell by more than the deficit. Where could the rest have gone?",
         "more": "Write another country and another year in the cell. What paid for its deficit?",
         "code": 'pm.facts.balance_of_payments("Mexico", year=1982).plot()',
+        "section": "J.3",
         "minutes": 4,
         "note": "On August 12, 1982, Mexico told its creditors that it could not pay the principal of its debts "
                 "(Boughton 2001, p. 290). The debt crisis of Latin America had begun.",
@@ -66,6 +68,7 @@ QUESTIONS = [
         "look": "Nobody taxed the exporters. Why do they sell less?",
         "more": "Which change of the budget brings the current account to zero?",
         "code": "pm.current_account(deficit=0).plot()",
+        "section": "J.4",
         "minutes": 4,
         "note": "Let students use the numbers of the two previous slides. Saving falls by 3 and investment does not move.",
     },
@@ -77,6 +80,7 @@ QUESTIONS = [
         "look": "For which country does gold change the answer? Which countries passed the test and still had a crisis?",
         "more": "Write a country between the brackets, as in **(\"Peru\")**. In which years was it above 100?",
         "code": "pm.facts.short_term_debt_and_reserves().plot()",
+        "section": "J.5",
         "minutes": 4,
         "note": "Latin America fell into crisis in 1982 and East Asia in 1997. The figure shows 1981 and 1996. "
                 "Ask which countries students expect above 100 percent.",
@@ -89,6 +93,7 @@ QUESTIONS = [
         "look": "What adjusts with a flexible rate, and what adjusts with a fixed one?",
         "more": "The bank wants to lose at most 460 million euros. For how many days can it hold the rate?",
         "code": "pm.currency_market(fall=20).plot()",
+        "section": "J.6",
         "minutes": 4,
         "note": "Buyers of dollars are Mainlanders who want boats, holidays, or bonds of Islandia. "
                 "Give students one minute for the division: 20 million dollars a day times 0.92.",
@@ -101,6 +106,7 @@ QUESTIONS = [
         "look": "Does slower credit save the fixed rate, or does it only move the date?",
         "more": "The reserves should last ten years. How fast may credit grow?",
         "code": "pm.reserves_and_credit(g_DC=0.15).plot()",
+        "section": "J.7",
         "minutes": 4,
         "note": "A quick way to think: credit must grow from 40 to 100, a factor of 2.5.",
     },
@@ -112,6 +118,7 @@ QUESTIONS = [
         "look": "At which size do the two regimes lose the same? Why does the answer change there?",
         "more": "People trust the central bank more: move **k** from 4 to 2. Which regime gains?",
         "code": "pm.exchange_rate_regime(shock=1).plot()",
+        "section": "J.9",
         "minutes": 4,
         "note": "The temptation to surprise people with inflation costs the same at every size of the shock. "
                 "The answer to a shock is worth more when the shock is large.",
@@ -126,6 +133,7 @@ QUESTIONS = [
         "code": ['country = "Peru"\npm.facts.international_reserves(country).plot()',
                  "pm.facts.balance_of_payments(country).plot()",
                  "pm.facts.short_term_debt_and_reserves(country).plot()"],
+        "section": "J.9",
         "minutes": 4,
         "note": "Start it in class and let students finish at home. In the next class, three or four students present, "
                 "two minutes each. For rich countries the third graph does not exist, because the World Bank reports "

@@ -54,6 +54,7 @@ QUESTIONS = [
         "look": "Who buys more, and who buys less, when home money becomes cheaper?",
         "more": "Which fall in demand, **a**, hurts output as much as **e** = 10?",
         "code": 'pm.is_lm().plot("goods market")',
+        "section": "K.3",
         "minutes": 3,
         "note": "The arithmetic for the board: 10 times one third is 3.33, and 3.33 divided by 1.25 is 2.7.",
     },
@@ -65,6 +66,7 @@ QUESTIONS = [
         "look": "What eats a part of the boom in the first graph, and not in the second?",
         "more": "Keep **a** at 4 in the first graph. How much money, **m**, brings the interest rate back to zero?",
         "code": ['pm.is_lm(bank="fixed money").plot()', 'pm.is_lm(bank="fixed rate").plot()'],
+        "section": "K.5",
         "minutes": 4,
         "note": "Students know one answer already: with a fixed interest rate it is 3.2 percent. "
                 "Ask whether fixed money gives more or less.",
@@ -77,6 +79,7 @@ QUESTIONS = [
         "look": "What happens to the line, and what does it mean for a country that lenders trust?",
         "more": "Lenders ask for a premium: move **f** to 2. What does the country pay now?",
         "code": 'pm.mundell_fleming("fixed", b_k=0.5).plot("external balance")',
+        "section": "K.6",
         "minutes": 4,
         "note": "The picture: money is water, and interest rates are the levels of two lakes. If a wide canal joins them, "
                 "the levels must be equal. If a dam stands between them, each lake keeps its own level. "
@@ -90,6 +93,7 @@ QUESTIONS = [
         "look": "Which curve follows the other? Why does the graph have no slider for money?",
         "more": "Demand falls: move **a** to −4. Which change of the exchange rate, **e**, brings output back to normal?",
         "code": 'pm.mundell_fleming("fixed").plot()',
+        "section": "K.7",
         "minutes": 4,
         "note": "Remind students of the rule from Appendix J: on a peg, every dollar of new credit leaves as a dollar of reserves.",
     },
@@ -101,6 +105,7 @@ QUESTIONS = [
         "look": "Which policy moves output now? Who pays for the tax cut?",
         "more": "Keep **a** at 4, and find the **m** that keeps the exchange rate where it was.",
         "code": 'pm.mundell_fleming("flexible").plot()',
+        "section": "K.8",
         "minutes": 4,
         "note": "A hint for the arithmetic: demand must rise by 4 times 1.25 = 5 percent of output, "
                 "and each percent of depreciation gives one third.",
@@ -113,6 +118,7 @@ QUESTIONS = [
         "look": "Why does the third rule have no bars? What must the central bank know to follow it?",
         "more": "Move **i_w**, the interest rate abroad, to 3. Which rule turns this bad news into good news? Do you believe it?",
         "code": 'pm.mundell_fleming().plot("rules")',
+        "section": "K.9",
         "minutes": 4,
         "note": "The figure compares a fixed rate, a flexible rate with fixed money, and a flexible rate with a bank that moves "
                 "its interest rate to protect output. In the lending boom, the risk premium falls by 2 points.",
@@ -125,6 +131,7 @@ QUESTIONS = [
         "look": "Why does the currency move more when the prices in the shops move less?",
         "more": "With which **n** is the first fall exactly 4 percent?",
         "code": "pm.overshooting().plot()",
+        "section": "K.10",
         "minutes": 4,
         "note": "Ask for a sketch before anybody runs the cell. Two students can draw theirs on the board.",
     },
@@ -136,6 +143,7 @@ QUESTIONS = [
         "look": "Keep one graph. Write the advice in one sentence, and the condition under which it is wrong.",
         "open": True,
         "code": ['pm.mundell_fleming("fixed").plot()', 'pm.mundell_fleming("flexible").plot()'],
+        "section": "K.9",
         "minutes": 4,
         "note": "Start it in class and let students finish at home. At the beginning of the second class, three students "
                 "present, two minutes each. Ask the others for the condition under which the advice is wrong.",
@@ -149,6 +157,7 @@ QUESTIONS = [
         "look": "Which line jumps on the day of the attack, and which one does not? Why?",
         "more": "A loan lowers credit, **DC**, from 40 to 30. How much time does it buy?",
         "code": "pm.speculative_attack().plot()",
+        "section": "K.12",
         "minutes": 4,
         "note": "Give students the value ψ = 2. The rule on the slides before gives the date.",
     },
@@ -160,6 +169,7 @@ QUESTIONS = [
         "look": "When does the same economy have two possible futures?",
         "more": "Move **a** to −7. Can trust still save the fixed rate?",
         "code": "pm.defend_or_quit().plot()",
+        "section": "K.13",
         "minutes": 4,
         "note": "For the board: with trust, −3/1.25 = −2.4. With fear, (−3 − 5)/1.25 = −6.4.",
     },
@@ -171,6 +181,7 @@ QUESTIONS = [
         "look": "Which two ways does a country have to live without the loans? Which one is closed on a fixed rate?",
         "more": "A few lenders stay: move **b_k** to 1. How deep is the recession now?",
         "code": "pm.sudden_stop(s=3).plot()",
+        "section": "K.14",
         "minutes": 4,
         "note": "3 divided by 0.25 is 12. Ask students whether they believe the number. The discussion comes after the figure.",
     },
@@ -182,6 +193,7 @@ QUESTIONS = [
         "look": "Where do the two lines meet? What must people believe to end at each point?",
         "more": "Keep **d** at 0.6 and raise **i**, the interest rate of the central bank. When does the crisis disappear?",
         "code": "pm.debt_in_foreign_money().plot()",
+        "section": "K.15",
         "minutes": 4,
         "note": "Let students vote for one or for several. Then ask what would make a second answer possible.",
     },
@@ -194,6 +206,7 @@ QUESTIONS = [
         "more": "Write **\"with gold\"** in place of **\"without gold\"**. How much does the date move?",
         "code": ['pm.facts.international_reserves("Bolivia", start=2010, end=2019, trend=(2014, 2019), measure="without gold").plot()',
                  'pm.facts.international_reserves("Bolivia", start=2010, trend=(2014, 2019), measure="without gold").plot()'],
+        "section": "K.20",
         "minutes": 4,
         "note": "Date this slide when you use it. The case describes the situation on December 30, 2026, and it is still moving. "
                 "For the board: 13.5 divided by 1.7 is 7.9 years after the end of 2014.",
@@ -206,6 +219,7 @@ QUESTIONS = [
         "look": "Keep the graph. Write which part broke, the number that shows it, and what you do not know yet.",
         "open": True,
         "code": 'pm.facts.currency_crises("Turkey", year=2018).plot()',
+        "section": "K.21",
         "minutes": 5,
         "note": "Work in pairs. An example for Thailand: banks and firms had short-term debts in dollars above the reserves of the "
                 "country. Lenders stopped renewing them in 1997, after the central bank had promised most of its reserves. "
