@@ -404,7 +404,7 @@
     var who = st.countries.map(function (c) { return self.name(c); }).join(", ");
     var out = [comment("WEO Snapshots: " + title),
                "# Data: IMF World Economic Outlook (" + this.db.vintage.name + "), prepared for the book",
-               "# \"Data Science and Macroeconomic Models\"",
+               "# \"Intermediate Macroeconomics: An Interactive Data Science Approach\"",
                "import pandas as pd", "import plotly.express as px", "",
                "# Step 1: read the data (one row per country, year and variable)",
                "URL = (\"https://raw.githubusercontent.com/quarcs-lab/macro102-site/main/\"",

@@ -458,7 +458,7 @@
     var out = [comment("GMD Snapshots: " + title),
                "# Data: the Global Macro Database (Müller, Xu, Lehbib and Chen 2025), release " + rel + ",",
                "# www.globalmacrodata.com, free for academic use (please cite it). Code prepared for",
-               "# the book \"Data Science and Macroeconomic Models\"",
+               "# the book \"Intermediate Macroeconomics: An Interactive Data Science Approach\"",
                "%pip install -q global_macro_data",
                "import pandas as pd", "import plotly.express as px",
                "from global_macro_data import gmd", "",
