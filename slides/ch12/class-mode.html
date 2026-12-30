@@ -1,0 +1,94 @@
+<!-- class-mode.html: what a lecturer needs in class (COPIED VERBATIM by write-slides).
+     It reads four attributes that the author writes in slides.qmd and one object that
+     scripts/class_pair.py writes (window.DECK_CLASS: book page, sections, minutes of a class).
+       {.core}          the slide belongs to the class version
+       minutes="2"      time for this slide in class
+       ask="..."        on an act divider: the question of the act, shown at the top of its slides
+       sec="J.3"        on the first slide of a section: the section of the book, shown and linked
+                        (sec="parity", a word of your choice, when the sections have no numbers)
+       day="2"          on the first slide of a second class: the clock starts again
+     What it adds:
+       - a thin line at the top: the question of the act, and a link to the section of the book;
+       - key T: reload the deck with only the core slides (?core), or with all of them again;
+       - the clock ("minute 12 to 14 of 90") on top of the speaker notes. -->
+<script>
+(function () {
+  var C = window.DECK_CLASS || {};
+  var core = /[?&]core\b/.test(location.search), print = /print-pdf/.test(location.search);
+  var LIMIT = C.minutes || 90;
+
+  function leaves() {
+    return Array.prototype.filter.call(document.querySelectorAll(".reveal .slides section"),
+      function (s) { return !s.querySelector("section"); });
+  }
+  function at(s, name) { return s.getAttribute("data-" + name) || s.getAttribute(name) || ""; }
+
+  // 1. Carry the question of the act, the section and the class forward, before slides are removed
+  var ask = "", sec = "", day = 1, all = leaves();
+  all.forEach(function (s) {
+    if (s.classList.contains("divider")) { ask = at(s, "ask"); }
+    if (at(s, "sec")) sec = at(s, "sec");
+    if (at(s, "day")) day = +at(s, "day");
+    if (s.classList.contains("noband")) { s._band = null; }
+    else { s._band = { ask: ask, sec: sec }; }
+    s._day = day;
+  });
+
+  // 2. The class version keeps the title, the dividers and the core slides
+  if (core) {
+    all.forEach(function (s) {
+      if (s.id === "title-slide" || s.classList.contains("divider") || s.classList.contains("core")) return;
+      var up = s.parentNode; up.removeChild(s);
+      if (up.tagName === "SECTION" && !up.querySelector("section")) up.parentNode.removeChild(up);
+    });
+  }
+
+  // 3. The clock in the speaker notes
+  var clock = {}, kept = leaves();
+  kept.forEach(function (s) {
+    var m = parseFloat(at(s, "minutes")), t = clock[s._day] || 0;
+    if (!m) return;
+    clock[s._day] = t + m;
+    var notes = s.querySelector("aside.notes");
+    if (!notes) { notes = document.createElement("aside"); notes.className = "notes"; s.appendChild(notes); }
+    var p = document.createElement("p"), b = document.createElement("strong");
+    b.textContent = core
+      ? "Minute " + round(t) + " to " + round(t + m) + " of " + LIMIT + (s._day > 1 ? " (class " + s._day + ")" : "") + "."
+      : round(m) + (m === 1 ? " minute" : " minutes") + (s.classList.contains("core") ? ", core slide." : ", not in the class version.");
+    p.appendChild(b); notes.insertBefore(p, notes.firstChild);
+  });
+  function round(x) { return Math.round(x * 10) / 10; }
+
+  // 4. The line at the top
+  var band = document.createElement("div"), left = document.createElement("span"), right = document.createElement("a");
+  band.className = "class-band"; right.target = "_blank"; right.rel = "noopener";
+  band.appendChild(left); band.appendChild(right);
+  function show(s) {
+    var b = s && s._band;
+    if (!b || s.id === "title-slide" || s.classList.contains("divider") || s.getAttribute("data-background-image")) {
+      band.style.visibility = "hidden"; return;
+    }
+    left.textContent = b.ask || "";
+    var S = (C.sections || {})[b.sec];
+    // "J.3" is the number of a section; the sections of a chapter have no numbers, so their key is a word ("parity")
+    right.textContent = /\d/.test(b.sec) ? "Section " + b.sec + (S ? ": " + S[0] : "") : S ? "In the book: " + S[0] : "";
+    if (S && C.page) right.href = C.page + "#" + S[1]; else right.removeAttribute("href");
+    band.style.visibility = "visible";
+  }
+
+  function start() {
+    if (core) { Reveal.sync(); if (!location.hash) Reveal.slide(0); }
+    if (print) return;
+    document.querySelector(".reveal").appendChild(band);
+    show(Reveal.getCurrentSlide());
+    Reveal.addKeyBinding({ keyCode: 84, key: "T", description: core ? "All slides" : "Class version: core slides only" },
+      function () {
+        var q = location.search.replace(/[?&]core\b/, "");
+        if (!core) q = q ? q + "&core" : "?core";
+        location.href = location.pathname + (q ? "?" + q.replace(/^[?&]/, "") : "");
+      });
+  }
+  Reveal.on("slidechanged", function (e) { show(e.currentSlide); });
+  if (Reveal.isReady()) start(); else Reveal.on("ready", start);
+})();
+</script>
