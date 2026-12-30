@@ -1,7 +1,7 @@
 # Data for Appendix K: The Mundell-Fleming Model and Exchange Rate Crises
 
 Read by `notebooks/appK-the-mundell-fleming-model-and-exchange-rate-crises.ipynb` from
-`https://raw.githubusercontent.com/quarcs-lab/macro102-site/main/data/appK/` (from the branch of the draft until it is merged).
+`https://raw.githubusercontent.com/quarcs-lab/macro102-site/main/data/appK/`.
 `build_data.py` rebuilds the other three files from `world_bank.csv`, from data that are already in this repository, and from a few
 World Bank values of short-term debt written in the script. It does not download anything.
 

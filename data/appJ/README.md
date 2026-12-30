@@ -1,7 +1,7 @@
 # Data for Appendix J: Balance of Payments and Exchange Rates
 
 Read by `notebooks/appJ-balance-of-payments-and-exchange-rates.ipynb` from
-`https://raw.githubusercontent.com/quarcs-lab/macro102-site/main/data/appJ/` (from the branch of the draft until it is merged).
+`https://raw.githubusercontent.com/quarcs-lab/macro102-site/main/data/appJ/`.
 
 The World Bank series were read on December 30, 2026 from the World Bank API (World Development Indicators, updated
 December 16, 2026) and rounded to three decimals of a billion U.S. dollars. `build_data.py` rebuilds `regimes_fx.csv` from the
