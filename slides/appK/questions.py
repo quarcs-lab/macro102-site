@@ -214,7 +214,7 @@ QUESTIONS = [
     {
         "title": "Which crisis was it?",
         "text": "Four things can break: the reserves, the will of the government, the lending, or the balance sheets of firms and banks.",
-        "predict": "Choose a country and a year that the slides did not discuss, such as Turkey in 2018, Ghana in 2022, or Sweden in 1992. What do you expect?",
+        "predict": "Take a country and a year that the slides did not discuss, such as Turkey in 2018, Ghana in 2022, or Sweden in 1992. What do you expect?",
         "do": "Write the country and the year in the cell, and run it.",
         "look": "Keep the graph. Write which part broke, the number that shows it, and what you do not know yet.",
         "open": True,

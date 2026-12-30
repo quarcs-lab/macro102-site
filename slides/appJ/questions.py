@@ -126,7 +126,7 @@ QUESTIONS = [
     {
         "title": "Two minutes about one country",
         "text": "Tell the story of the foreign money of one country, with one graph and one number.",
-        "predict": "Choose a country and write what you expect: has it more or less foreign money than ten years ago?",
+        "predict": "Take one country, and write what you expect: has it more or less foreign money than ten years ago?",
         "do": "Write its name in the first line, and run the three cells one after another.",
         "look": "Keep one graph. Write the fact, the number, and what you do not know yet.",
         "open": True,
