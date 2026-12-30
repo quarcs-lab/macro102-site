@@ -358,7 +358,7 @@
     var codes = st.countries.map(function (c) { return self.name(c); }).join(", ");
     var out = [comment("PWT Snapshots: " + title),
                "# Data: Penn World Table 11.0, prepared for the book",
-               "# \"Intermediate Macroeconomics: An Interactive Data Science Approach\""];
+               "# \"Intermediate Macroeconomics: An Interactive Python Approach\""];
     if (np) out.push("import numpy as np");
     out.push("import pandas as pd", "import plotly.express as px", "",
              "# Step 1: read the data (one row per country and year)",
