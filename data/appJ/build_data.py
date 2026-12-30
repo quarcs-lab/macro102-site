@@ -1,0 +1,52 @@
+"""Data of Appendix J. Rebuilds regimes_fx.csv from the data of Chapter 20 and checks the other files.
+
+usage: python build_data.py      (run it anywhere; it finds the files next to itself)
+
+The World Bank series in reserves.csv, mexico_1982.csv and short_term_debt.csv were read from the World Bank API
+on December 30, 2026 (see README.md); this script does not download them again.
+"""
+import csv
+import os
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+NAMES = {"BOL": "Bolivia", "ECU": "Ecuador", "HKG": "Hong Kong", "JPN": "Japan"}
+SUCRES = 25000.0                                   # sucres per dollar when Ecuador adopted the dollar in 2000
+
+
+def read(path):
+    with open(os.path.join(HERE, path), newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def regimes():
+    rows = [r for r in read("../ch20/fx_crises.csv") if r["iso3"] in NAMES]
+    rows.sort(key=lambda r: (r["iso3"], int(r["year"])))
+    with open(os.path.join(HERE, "regimes_fx.csv"), "w", newline="") as f:
+        out = csv.writer(f, lineterminator="\n")
+        out.writerow(["iso3", "country", "year", "per_usd", "E"])
+        for r in rows:
+            rate = float(r["per_usd_eop"])
+            if r["iso3"] == "ECU" and int(r["year"]) >= 2000:
+                rate = SUCRES
+            out.writerow([r["iso3"], NAMES[r["iso3"]], r["year"], rate, f"{1 / rate:.6g}"])
+    print(f"regimes_fx.csv: {len(rows)} rows")
+
+
+def checks():
+    m = {r["item"]: float(r["value_bn"]) for r in read("mexico_1982.csv")}
+    account = {r["item"]: r["account"] for r in read("mexico_1982.csv")}
+    ca = sum(v for k, v in m.items() if account[k] == "Current account")
+    fa = sum(v for k, v in m.items() if account[k] == "Financial account")
+    assert abs(ca + 5.889) < 0.002 and abs(fa + 13.342) < 0.002          # World Bank totals
+    assert abs(ca + m["Errors and omissions"] - fa) < 0.002              # CA + EO = FA
+    stock = {(r["iso3"], r["year"]): float(r["reserves_bn"]) for r in read("reserves.csv")}
+    for r in read("short_term_debt.csv"):
+        if r["short_debt_bn"]:
+            assert abs(stock[r["iso3"], r["year"]] - float(r["reserves_bn"])) < 0.001
+            assert abs(100 * float(r["short_debt_bn"]) / float(r["reserves_bn"]) - float(r["debt_to_reserves"])) < 0.1
+    print("mexico_1982.csv and short_term_debt.csv: identities hold")
+
+
+if __name__ == "__main__":
+    regimes()
+    checks()
