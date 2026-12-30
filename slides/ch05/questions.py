@@ -70,22 +70,22 @@ QUESTIONS = [
     {
         "title": "Two plans for Islandia",
         "text": "Plan 1 doubles the investment rate, from 0.4 to 0.8. Plan 2 doubles productivity, from 1 to 2. Today, output per person is 2.",
-        "predict": "In the long run, how many times as large is output: 1.4, 2, or 2.8? Choose one number for each plan.",
-        "do": "Move **s** to 0.8, and read output. Move **s** back to 0.4, and then move **A** to 2.",
+        "predict": "In the long run, how many times as large is output: 1.4, 2, or 2.8? Answer for each plan.",
+        "do": "Move **s** to 0.8, and divide the new output by 2. Move **s** back to 0.4, move **A** to 2, and do the same.",
         "look": "Which plan is stronger? What does Islandia do with the extra output of Plan 2?",
-        "more": "Set **A** back to 1, and move **d** to 0.2. What happens to output?",
+        "more": "Set **A** back to 1, and **d** to 0.2. What happens?",
         "code": 'pm.solow().plot("output")',
         "section": "predict",
         "minutes": 3,
-        "note": "The graph gives the level of output. Students divide it by 2 to compare it with their prediction. "
-                "Say this before they start.",
+        "note": "The graph gives the level of output, and the prediction is a factor. "
+                "So 2.83 for Plan 1 is not the 2.8 of the prediction: students must divide by 2.",
     },
     {
         "title": "Islandia saves more, for good",
-        "text": "Islandia is in its steady state. This year it raises its investment rate from 40 to 60 percent, and keeps it there.",
-        "predict": "How much higher is output per person after 60 years: 5, 22, or 50 percent? When is growth fastest: at the start, later, or never?",
-        "do": "Move the slider **s** from 0.4 to 0.6.",
-        "look": "The investment rate stays at 60 percent. Does the growth rate also stay the same? Why?",
+        "text": "Islandia is in its steady state. This year it raises its investment rate from 40 to 50 percent, and keeps it there.",
+        "predict": "How much higher is output per person after 60 years: 5, 12, or 25 percent? When is growth fastest: at the start, later, or never?",
+        "do": "Move the slider **s** from 0.4 to 0.5.",
+        "look": "The investment rate stays at 50 percent. Does the growth rate also stay the same? Why?",
         "more": "Move **s** to 0.3, as after a tax on investment. When does output fall fastest?",
         "code": 'pm.solow().plot("transition")',
         "section": "saving",
@@ -95,35 +95,35 @@ QUESTIONS = [
     },
     {
         "title": "An earthquake",
-        "text": "An earthquake destroys half of the capital of Islandia. No person is hurt, and nothing else changes.",
-        "predict": "By how much does output per person fall in that year: 10, 21, or 50 percent? Draw the path of the next 60 years.",
-        "do": "Move the slider **k**, the capital of year 0, from 8 to 4.",
-        "look": "Compare the part of capital that is lost with the part of output that is lost. Which one is larger, and why?",
+        "text": "An earthquake destroys three quarters of the capital of Islandia. No person is hurt.",
+        "predict": "By how much does output per person fall in that year: 10, 37, or 75 percent? Draw the path of the next 60 years.",
+        "do": "Move the slider **k**, the capital of year 0, from 8 to 2.",
+        "look": "Compare the parts of capital and of output that are lost. Which one is larger, and why?",
         "more": "Move **k** to 1, so that seven eighths of the capital are lost. Which part of output is left?",
         "code": 'pm.solow().plot("transition")',
         "section": "quake",
         "minutes": 4,
-        "note": "The most common guess is 50 percent. Use the recipe of three steps: which curve moves? "
+        "note": "The most common guess is 75 percent. Use the recipe of three steps: which curve moves? "
                 "While they work, ask also in which years growth is fastest. "
                 "The text above the graph gives the level of output in year 0, so students compare it with 2.",
     },
     {
         "title": "Do poor countries catch up?",
-        "text": "In 1960, Portugal was poorer than Switzerland, and Burundi was far poorer than both. Look at growth from 1960 to 2023.",
-        "predict": "Did the poorer countries grow faster among 24 early members of the OECD? And among all 110 countries? Draw both clouds.",
-        "do": "Run the cell. Look at the orange points (OECD), and then at all points.",
-        "look": "The model says that a country far below its steady state grows fast. What do the points say about poor countries?",
+        "text": "In 1960, Portugal was poorer than Switzerland, and Burundi was far poorer than both. Look at growth until 2023.",
+        "predict": "Which of the three grew fastest, and which slowest? Draw the cloud of 110 countries: income in 1960, and growth.",
+        "do": "Run the cell, and choose each one under **Find a country**. Then look at the orange points: early members of the OECD, mostly rich countries.",
+        "look": "In the model, a country far below its steady state grows fast. Do poor countries grow fast?",
         "more": "Press **Play** for later starting years. Does your answer change?",
         "code": 'pm.solow().plot("convergence")',
         "section": "world",
         "minutes": 4,
-        "note": "The OECD is a group of mostly rich countries. Ask for the slope of each cloud: falling, flat, or rising. "
+        "note": "Collect the order of the three countries first. Then ask for the slope of the cloud: falling, flat, or rising. "
                 "The horizontal axis is income in the first year, on a ratio scale, and the vertical axis is growth.",
     },
     {
         "title": "South Korea and the Philippines",
         "text": "Both countries were poor in 1960. The model tells us to look at investment.",
-        "predict": "Which of the two invested more in 1960? In the 1990s, did South Korea invest about 20, 30, or 40 percent of its GDP?",
+        "predict": "Which of the two invested more in 1960? In which decade did South Korea invest the largest share of its GDP: the 1970s, the 1990s, or the 2010s?",
         "do": "Run the two cells: first investment, and then growth in each decade.",
         "look": "Use the Solow diagram: when was growth fastest in South Korea, and what happened to growth after that? Why?",
         "more": "Write **\"China\"** in the place of the Philippines, and run both cells again. What is different?",
@@ -132,7 +132,7 @@ QUESTIONS = [
         "section": "korea",
         "minutes": 4,
         "note": "This is the case of the first slide. The recipe helps: which curve moves, and where is the country compared with its new steady state? "
-                "The growth rates here come from national prices, so their average is a little lower than the 6.0 percent of the first slide.",
+                "The growth rates here come from national prices, so their average is lower than the 6.0 and 2.5 percent of the first slide.",
     },
     {
         "title": "Two minutes about one country",

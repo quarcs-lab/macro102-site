@@ -77,9 +77,9 @@ QUESTIONS = [
         "text": "In Islandia, money grows by 5 percent a year, and prices by 2 percent. "
                 "One night the central bank doubles all the money. After that, it grows as before.",
         "predict": "In the years after that night, is inflation 2, 4, or 7 percent?",
-        "do": "Move the slider **M** from 100 to 200. Look at the start of the line and at its slope.",
+        "do": "Move the slider **M0** from 100 to 200. Look at the start of the line and at its slope.",
         "look": "What is the difference between more money once and more every year?",
-        "more": "Move **M** back to 100, and **g_M** from 5 to 8. What changes now?",
+        "more": "Move **M0** back to 100, and **g_M** from 5 to 8. What changes now?",
         "code": 'pm.quantity_theory().plot("price level")',
         "section": "neutral",
         "minutes": 3,
@@ -138,7 +138,7 @@ QUESTIONS = [
         "code": "pm.seigniorage().plot()",
         "section": "press",
         "minutes": 4,
-        "note": "The letter σ is the deficit that new money pays, as a share of GDP. Real GDP grows by 3 percent a year. "
+        "note": "The slider sigma (the letter σ) is the deficit that new money pays, as a share of GDP. Real GDP grows by 3 percent a year. "
                 "Money here means cash, the money that the government itself makes.",
     },
     {

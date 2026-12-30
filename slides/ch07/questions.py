@@ -145,7 +145,7 @@ QUESTIONS = [
         "title": "Two minutes about one country",
         "text": "Tell the story of work in one country, with one graph and one number.",
         "predict": "Take one country, and write what you expect: is unemployment high, and do more or fewer people have a job than in 1991?",
-        "do": "Write its name in the first line, and run the three cells one after another.",
+        "do": "Write its name in the first line, and run the three cells one after another. If a cell has no data, go on with the next one.",
         "look": "Keep one graph. Write the fact, the number, and what you do not know yet.",
         "open": True,
         "code": ['country = "Indonesia"\npm.facts.unemployment_rate(country).plot()',
@@ -155,6 +155,7 @@ QUESTIONS = [
         "minutes": 4,
         "note": "Start it in class and let students finish at home. In the next class, three or four students present, two minutes each. "
                 "The three graphs show the unemployment rate, the share of adults with a job, and the share of jobs in manufacturing. "
-                "About 120 countries have an unemployment rate, and almost all have the other two. If a country is missing, the cell says so and names others.",
+                "About 120 countries have an unemployment rate, and almost all of them have the other two. Nepal, Laos, Cambodia, Bangladesh, Kenya, "
+                "Ghana, and Ethiopia have no unemployment rate here. Then the cell says so, and the students use the other two graphs.",
     },
 ]

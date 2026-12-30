@@ -47,13 +47,13 @@ DECK = {
 
 QUESTIONS = [
     {
-        "title": "A second boatyard, and a better drawing",
-        "text": "Islandia opens a second boatyard, with as many machines K and workers L as the first. "
-                "Later, a new drawing doubles the ideas A.",
-        "predict": "How many times the old output after the first step, and after both: 2 and 3, 2 and 4, or 4 and 8?",
-        "do": "Move the sliders **K** and **L** from 1 to 2. Then move **A** from 1 to 2.",
-        "look": "The second yard needs its own machines and workers. What about the drawing?",
-        "more": "Move all three sliders to 3. What is the rule?",
+        "title": "Two more boatyards, and a better drawing",
+        "text": "Islandia opens two more boatyards, each with as many machines K and workers L as the first. "
+                "Later, a new drawing triples the ideas A.",
+        "predict": "How many times the old output after the first step, and after both: 3 and 6, 3 and 9, or 9 and 27?",
+        "do": "Move the sliders **K** and **L** from 1 to 3. Then move **A** from 1 to 3.",
+        "look": "Each new yard needs its own machines and workers. What about the drawing?",
+        "more": "Move all three sliders to 2. What is the rule?",
         "code": "pm.production().plot()",
         "section": "ideas",
         "minutes": 3,
@@ -75,10 +75,11 @@ QUESTIONS = [
     },
     {
         "title": "The population grows more slowly",
-        "text": "In Islandia, population growth falls from 5 to 2 percent a year. The share of people in research stays the same.",
+        "text": "Islandia uses only its own ideas. Now its population growth falls from 5 to 2 percent a year. "
+                "The share of researchers stays the same.",
         "predict": "In the long run, does income per person grow faster than before, at the same rate, or more slowly?",
         "do": "Move the slider **n** from 0.05 to 0.02, and look at the slope of the path.",
-        "look": "There are fewer new mouths to feed, and fewer new minds. Which of the two decides here, and why?",
+        "look": "Fewer new mouths to feed, and fewer new minds: which one decides here, and why?",
         "more": "Move **n** back to 0.05, and **gamma** from 0.6 to 0.3. What do ideas do now?",
         "code": 'pm.romer().plot("path")',
         "section": "romer",
@@ -100,12 +101,12 @@ QUESTIONS = [
                 "year with the ideas that are already there.",
     },
     {
-        "title": "A third of the people go into research",
-        "text": "In Islandia, 3 percent of the people do research. The government raises this share to 35 percent.",
-        "predict": "What happens to output per person in year 0: a rise, a fall of 5 percent, or a fall by a third? And after 75 years?",
-        "do": "Move the slider **l** from 0.03 to 0.35. Compare the paths in year 0 and at the end.",
+        "title": "Half of the people go into research",
+        "text": "In Islandia, 3 percent of the people do research. The government raises this share to 50 percent.",
+        "predict": "What happens to output per person in year 0: a rise, a fall of 5 percent, or a fall by almost a half? And after 75 years?",
+        "do": "Move the slider **l** from 0.03 to 0.50. Compare the paths in year 0 and at the end.",
         "look": "In year 0 the stock of ideas is the same. What is different, and what comes later?",
-        "more": "Move **l** to 0.75. Is more research always better?",
+        "more": "Move **l** back to 0.35. Is more research always better?",
         "code": 'pm.romer(l=0.03).plot("path")',
         "section": "share",
         "minutes": 4,
@@ -141,7 +142,7 @@ QUESTIONS = [
         "title": "Two minutes about growth in one country",
         "text": "Tell the story of growth in one country since 1970, with one graph and one number.",
         "predict": "Take one country, and write what you expect: was its growth steady, or did it change? What gave more, machines, workers, or productivity?",
-        "do": "Write its name in the first line, and run the three cells one after another.",
+        "do": "Write its name in the first line, and run the three cells one after another. If a cell has no data, go on with the next one.",
         "look": "Keep one graph. Write the fact, the number, and what you do not know yet.",
         "open": True,
         "code": ['country = "Bolivia"\npm.facts.income_per_person(country, measure="Penn World Table", form="growth", average=10, start=1970).plot()',
@@ -150,7 +151,9 @@ QUESTIONS = [
         "section": "end",
         "minutes": 4,
         "note": "Start it in class and let students finish at home. In the next class, three or four students present, two minutes each. "
-                "The first graph has 185 countries. The other two need complete data since 1970, so a few countries do not work there, "
-                "such as Nepal, Laos, and Kazakhstan. Venezuela is left out, because hyperinflation broke its data.",
+                "The first graph has 185 countries. The other two need complete data since 1970, so they leave out many countries, and the cell says so. "
+                "The second graph has no data for the states that became independent around 1990, such as Kazakhstan, Uzbekistan, Russia, and Ukraine. "
+                "The third one has about 110 countries, and also leaves out Nepal, Laos, and Mongolia. These students use the first graph. "
+                "Venezuela is left out of both, because hyperinflation broke its data.",
     },
 ]

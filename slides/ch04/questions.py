@@ -77,7 +77,7 @@ QUESTIONS = [
         "predict": "Which change raises the share of income that goes to workers: more machines, more workers, or better technology?",
         "do": "Move **K**, then **L**, and then **A**. Put each one back to 1 before you move the next. At the end, move **alpha** to 0.5.",
         "look": "Which slider changes the two shares? Use the formula of the wage to say why.",
-        "more": "In some countries workers get less than half of GDP. Which **alpha** gives them 45 percent?",
+        "more": "Suppose that workers get only 45 percent of GDP. Which **alpha** gives this result?",
         "code": 'pm.production().plot("shares")',
         "section": "shares",
         "minutes": 3,
@@ -118,7 +118,7 @@ QUESTIONS = [
         "text": "In 1990, Japan had 80 percent of the capital per person of the United States, and 78 percent of its income. "
                 "By 2023 its capital was at 95 percent.",
         "predict": "Where was the income of Japan in 2023: at 95, 82, or 61 percent of the American one?",
-        "do": "Run the cell for 2023. Then press **Play**, and stop at 1990.",
+        "do": "Run the cell for 2023. Then move the slider of the years back to 1990.",
         "look": "There are two curves, and two points for Japan. What does the distance between the two points show?",
         "more": "Write **\"China\"** in the place of Japan. What is different there?",
         "code": 'pm.production().plot("capital and income", country="Japan")',

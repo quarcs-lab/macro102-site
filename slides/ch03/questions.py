@@ -128,16 +128,16 @@ QUESTIONS = [
     },
     {
         "title": "Count people, not countries",
-        "text": "In 1960, about 7 of 10 people lived in countries with an income per person below 5,000 dollars a year.",
-        "predict": "What was this share in 2019: one half, one third, or one tenth?",
-        "do": "Run the cell. Find 5,000 dollars on the horizontal axis, and compare the two lines there.",
-        "look": "The marked country is China. Why does one country move the line so much? What does this graph not tell us about poor people?",
-        "more": "Write 1990 in the place of 2019. When did most of the change happen?",
-        "code": 'pm.facts.population_by_income("China", year=[1960, 2019]).plot()',
+        "text": "In 1960, about 7 of 10 people lived in countries with an income per person below 5,000 dollars a year. In 2019, only 1 of 10.",
+        "predict": "Where was this share in 1990: at 7, 4, or 2 of 10?",
+        "do": "Run the cell. Find 5,000 dollars on the horizontal axis, and compare the three lines.",
+        "look": "The marked country is China. How does it explain when the share changed? What does the graph not tell us about poor people?",
+        "more": "Write 2000 in the place of 1990. Where was China in that year?",
+        "code": 'pm.facts.population_by_income("China", year=[1960, 1990, 2019]).plot()',
         "section": "people",
         "minutes": 4,
         "note": "Explain the axes first. Countries stand in a row from the poorest to the richest, and each one adds its people. "
-                "The height of the line at 5,000 dollars is the share of people in countries below that income. The dollars have the prices of 2021.",
+                "The height of the line at 5,000 dollars is the share of people in countries below that income. The dollars have the prices of 2021. The mind map of the title slide shows how low the share was in 2019, so the question is about the year between.",
     },
     {
         "title": "Two minutes about one country",
