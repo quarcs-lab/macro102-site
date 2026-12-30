@@ -61,9 +61,9 @@ QUESTIONS = [
     },
     {
         "title": "Ten years, or three months",
-        "text": "From January 2022 to April 2023, the central bank of the United States raised its interest rate from 0.1 to 4.8 percent. "
-                "The three-month rate followed.",
-        "predict": "By how much did the rate on a loan of ten years rise: about 5 points, about 2, or 0?",
+        "text": "From January 2022 to April 2023, the central bank of the United States raised its rate from 0.1 to 4.8 percent. "
+                "The rate that the government pays for three months followed.",
+        "predict": "By how much did its rate for a loan of ten years rise: about 5 points, about 2, or 0?",
         "do": "Run the cell. Compare the two lines at 3 months, and at 10 years.",
         "look": "What did lenders expect for the interest rates of the years after 2023?",
         "more": 'Add **"2026-10"** to the list of dates. What is different now?',
@@ -75,7 +75,7 @@ QUESTIONS = [
     },
     {
         "title": "Inflation rises, and the central bank waits",
-        "text": "In Islandia, the central bank has an interest rate of 7 percent. Inflation is 2 percent, and output is at potential. "
+        "text": "Islandia is our imaginary country. Its central bank has an interest rate of 7 percent. Inflation is 2 percent, and output is at potential. "
                 "Now inflation rises to 4 percent, and the central bank does nothing.",
         "predict": "What happens to output: a slump, a boom, or nothing?",
         "do": "Move the slider **pi** from 2 to 4.",
@@ -97,7 +97,7 @@ QUESTIONS = [
         "code": "pm.is_mp().plot()",
         "section": "bust",
         "minutes": 3,
-        "note": "Give the unit: a is a fall of demand in percent of potential output. After students move a, the text above the graph names the new rate, "
+        "note": "Give the unit: a is a fall of demand in percent of potential output. The mind map of the title slide shows a smaller fall of demand, so its cut is not the answer here. After students move a, the text above the graph names the new rate, "
                 "so the predictions must be on paper before.",
     },
     {

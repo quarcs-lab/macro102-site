@@ -67,14 +67,15 @@ QUESTIONS = [
         "title": "A new governor",
         "text": "Firms expect inflation of 6 percent, and the target is 2 percent. With m = 0.5, inflation falls to 4 percent in year 1, "
                 "and output is 2 percent below potential. A new governor reacts three times as strongly.",
-        "predict": "Does the AD curve become steeper or flatter? Is output now 2, 3, or 6 percent below potential?",
+        "predict": "Draw the new AD curve. Is output now 2, 3, or 6 percent below potential?",
         "do": "Move the slider **m** from 0.5 to 1.5.",
-        "look": "The bank reacts three times as strongly. Why is the recession not three times as deep?",
-        "more": "Then move **b** to 1: spending reacts less to interest rates. What happens to inflation?",
+        "look": "Why is the recession not three times as deep?",
+        "more": "Move **b** to 1: spending reacts less to interest rates. What happens to inflation?",
         "code": 'pm.as_ad(pi_start=6).plot("diagram")',
         "section": "tough",
         "minutes": 4,
-        "note": "Let students draw the new AD curve before they move the slider. A steep line sounds tough, so many draw it steeper.",
+        "note": "Let students draw the new AD curve before they move the slider. A steep line sounds tough, so many draw it steeper. "
+                "Do not show the mind map now: one of its branches has this curve.",
     },
     {
         "title": "The oil price is back to normal",
@@ -131,19 +132,20 @@ QUESTIONS = [
     },
     {
         "title": "When firms believe the central bank",
-        "text": "Back to question 2: inflation is 6 percent, and the target is 2 percent. "
-                "A firm that believes the target plans with 2 percent, not with 6.",
-        "predict": "Half of the firms believe the target, so AS moves down by 2 points. "
-                   "Is the total loss of output now 4, 2, or 0 percent?",
-        "do": "Move the slider **o** from 0 to -2. Here it stands for trust, and not for oil.",
-        "look": "Compare with question 4. What can trust do that a higher interest rate cannot do?",
+        "text": "Inflation is 6 percent, and the target is 2 percent. Half of the firms believe the target. "
+                "On average, firms expect 4 percent.",
+        "predict": "Without trust, the total loss of output is 4 percent. Is it now 4, 2, or 0 percent?",
+        "do": "There is no slider for trust. When firms expect 2 points less, AS starts 2 points lower: "
+              "move **o** from 0 to -2.",
+        "look": "What can trust do that a higher interest rate cannot do?",
         "more": "All firms believe it: move **o** to -4. What is left of the recession?",
         "code": 'pm.as_ad(pi_start=6).plot("diagram")',
         "section": "free",
         "minutes": 3,
-        "note": "The model has no slider for trust. A shift of the AS curve by -2 points in year 1 is the same as expected inflation "
-                "of 4 percent, the average of 2 and 6. Say this before students start. "
-                "Without trust, the total loss is 4 percent of the output of one year.",
+        "note": "Say this before students start: the page calls o an inflation shock, and here it stands for trust. "
+                "AS is expected inflation, plus the effect of output, plus o. So 2 points less expected inflation and o = -2 give the same curve, "
+                "and the same years after it. The text above the graph gives the total loss after the slider moves. Compare with question 4: "
+                "there, the reaction of the bank did not change the total.",
     },
     {
         "title": "Two minutes about one central bank",

@@ -45,7 +45,7 @@ QUESTIONS = [
     {
         "title": "Two recessions in the United States",
         "text": "U.S. private investment fell by about 2 points of GDP from 2000 to 2002, and by about 6 points from 2006 to 2009.",
-        "predict": "Which part fell the most in each recession: buildings and machines, houses, or stocks of goods?",
+        "predict": "Which part fell the most in each recession: buildings and machines, houses, or stocks of goods (inventories)?",
         "do": "Run the cell. Read each line in 2000 and in 2002. Then do the same for 2006 and 2009.",
         "look": "Think of the years just before each recession. What had people bought too much of?",
         "more": "Compare 1979 with 1982, when interest rates were very high. Which part fell then?",
@@ -83,7 +83,7 @@ QUESTIONS = [
     },
     {
         "title": "Machines will soon be more expensive",
-        "text": "Islandia announces a tariff for next year. So firms expect the price of machines to rise by 3 percent during this year.",
+        "text": "Islandia announces a tariff, a tax on imports, for next year. So firms expect the price of machines to rise by 3 percent during this year.",
         "predict": "How many machines do firms want this year: fewer than before, the same number, or more?",
         "do": "Move the slider **gpk**, the growth of the price of capital, from 0 to 0.03.",
         "look": "What does the owner of a machine gain while its price rises?",

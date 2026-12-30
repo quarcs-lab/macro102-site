@@ -50,10 +50,10 @@ QUESTIONS = [
         "text": "In December 2008, U.S. companies paid 6 points more interest than the government. "
                 "In the spring of 2020, output fell even more than in 2009.",
         "predict": "How high was this premium in 2020: about 2, 3.5, or 8 points? "
-                   "Did it go away faster than after 2008?",
-        "do": "Run the cell. Point at the highest month of 2020, and then at November 2020.",
+                   "For how many months was it above 2.5?",
+        "do": "Run the cell. Point at the highest month of 2020, and count the months above 2.5.",
         "look": "Why were lenders less afraid in 2020?",
-        "more": "Write **\"2007-01\"** and **\"2010-12\"** in the place of the two months. For how many months was the premium above 3.5?",
+        "more": "Write **\"2007-01\"** and **\"2010-12\"** in the place of the two months. How many months in a row was it above 2.5 then?",
         "code": 'pm.facts.interest_rate_spreads(start="2019-01", end="2021-12").plot()',
         "section": "spread",
         "minutes": 4,

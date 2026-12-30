@@ -56,7 +56,8 @@ QUESTIONS = [
         "section": "debt",
         "minutes": 4,
         "note": "Point at a year to read its number. The budget balance is revenue minus spending, so above zero is a surplus. "
-                "One surplus, in 1960, is so small that students may miss it. Seven or eight is a good count.",
+                "One surplus, in 1960, is so small that students may miss it. Seven or eight is a good count. "
+                "The sentence above the graph says that GDP grows too. Ask for the next step: did the government owe fewer dollars in 1974?",
     },
     {
         "title": "Six governments",
@@ -78,7 +79,7 @@ QUESTIONS = [
                 "The interest rate is 4 percent, and GDP grows by 4 percent a year.",
         "predict": "The interest rate rises to 6 percent for good. After 60 years, is the debt 100, 220, or more than 300 percent of GDP?",
         "do": "Move the slider **i** from 0.04 to 0.06.",
-        "look": "Where does the new debt come from? Why is the answer not 100 + 60 × 2?",
+        "look": "Taxes pay for all spending. So what moves the debt from one year to the next?",
         "more": "Move **g** to 0.08. What happens now?",
         "code": "pm.government_debt(b0=100, i=0.04, g=0.04, d=0).plot()",
         "section": "ratio",
@@ -88,11 +89,11 @@ QUESTIONS = [
     },
     {
         "title": "Ten years without a payment",
-        "text": "In 1950, the United States had a debt of 78.6 percent of GDP. The interest rate was 2.3 percent, "
-                "and GDP grew by 6.3 percent a year. Suppose that taxes paid for all but the interest.",
+        "text": "In 1950, the U.S. debt was 78.6 percent of GDP. Interest was 2.3 percent, "
+                "and GDP grew by 6.3 percent a year. Suppose that taxes paid for everything except the interest.",
         "predict": "After ten years, is the debt about 79, 54, or 39 percent of GDP?",
-        "do": "Run the cell, and read year 10. Then move the slider **g** from 0.063 to 0.02.",
-        "look": "Did the debt in dollars fall? Which side of the ratio did the work?",
+        "do": "Read year 10. Then move the slider **g** from 0.063 to 0.02.",
+        "look": "Did the debt in dollars fall? If not, what changed?",
         "more": "Put **g** back, and move **d** to 2. Does the debt still fall?",
         "code": 'pm.government_debt(b0=78.6, i=0.023, g=0.063, d=0, name="the United States").plot()',
         "section": "growth",
@@ -119,7 +120,7 @@ QUESTIONS = [
                 "Interest and growth are both 4 percent. Congress cuts the primary deficit in half, for good.",
         "predict": "After 20 years, is the debt below 99.5 percent of GDP, about the same, or about 120?",
         "do": "Move the slider **d** from 2 to 1, and read year 20.",
-        "look": "A politician says: a lower deficit means a lower debt. What is wrong?",
+        "look": "A politician says: a lower deficit means a lower debt. Is this true here?",
         "more": "Move **i** to 0.05. Which **d** keeps the debt constant?",
         "code": 'pm.government_debt(b0=99.5, i=0.04, g=0.04, d=2, name="the United States").plot()',
         "section": "path",

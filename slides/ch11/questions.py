@@ -57,8 +57,8 @@ QUESTIONS = [
     },
     {
         "title": "Firms that react more strongly",
-        "text": "In Islandia, new capital earns 5 percent, and the interest rate is 7 percent. So output is 4 percent below potential. "
-                "Now firms begin to react more strongly to the interest rate: b rises from 2 to 3.",
+        "text": "Islandia is our imaginary country. New capital earns 5 percent, and the interest rate is 7 percent. So output is 4 percent below potential. "
+                "Now firms react more strongly to the interest rate: b rises from 2 to 3.",
         "predict": "Does the line become steeper or flatter? Is output now 3, 5, or 6 percent below potential?",
         "do": "Move the slider **b** from 2 to 3.",
         "look": "One point of the line does not move. Which one is it, and why?",
@@ -127,14 +127,14 @@ QUESTIONS = [
         "title": "The forecasts of 2009",
         "text": "In February 2009, the United States passed a program of 797 billion dollars against the recession. "
                 "Experts forecast unemployment with the program and without it.",
-        "predict": "Was unemployment ever higher than the forecast without the program? If yes, for how long: 1, 3, or 7 years?",
+        "predict": "At the end of 2009, unemployment was higher than even the forecast without the program. For how many years did it stay higher: 1, 3, or 7?",
         "do": "Run the cell. Compare what happened with the forecast without the program.",
         "look": "Did the program do harm? Find two different reasons for a miss like this.",
         "more": "When do the three forecasts meet, and why?",
         "code": "pm.facts.unemployment_forecasts(end=2017).plot()",
         "section": "fig6",
         "minutes": 3,
-        "note": "The forecasts are for the fourth quarter of each year, so students compare the end of the year. "
+        "note": "The forecasts are for the fourth quarter of each year, so students compare the end of the year. The mind map of the title slide shows the miss of 2009, but not how long it lasted. "
                 "The sentence above the graph says that nobody can see the economy without the program. Use it: the forecast itself can be wrong.",
     },
     {
