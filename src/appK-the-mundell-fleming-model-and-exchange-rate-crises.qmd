@@ -1,0 +1,2714 @@
+# K. The Mundell-Fleming Model and Exchange Rate Crises
+
+[![Open AI Notebook](https://img.shields.io/badge/Open-AI_Notebook-2980b9?logo=googlecolab&logoColor=white)](https://colab.research.google.com/github/quarcs-lab/macro102-site/blob/appendices-j-k/notebooks/appK-the-mundell-fleming-model-and-exchange-rate-crises.ipynb)
+
+<!-- cell -->
+
+## Learning goals
+
+Some currencies lose half of their value in a few weeks, and the country then falls into a deep recession. Other currencies lose value and the economy recovers. This appendix explains the difference with one simple model.
+You first build the model of Mundell and Fleming from three curves. You then change one part of it at a time and obtain four types of crisis.
+At the end you use the four types to read real cases, from Mexico in 1982 to Bolivia in 2026.
+By the end of this appendix you will be able to:
+
+- **derive** the goods market curve, the money market curve, and the external balance curve;
+- **solve** the model with a fixed and with a flexible exchange rate, by algebra and in Python;
+- say which policy works in each regime, and which regime protects output from which shock;
+- compute the date of an attack on a fixed exchange rate;
+- explain why a fixed rate can fall although reserves are large, and why lending can stop in one day;
+- judge when a weaker currency helps an economy and when it hurts;
+- **diagnose** a crisis from data, and say what remains uncertain.
+
+<!-- cell -->
+
+### A map of the appendix
+
+| Section | What you do | Builds on |
+|-----|----------------------|----------|
+| K.1 to K.5 | Build output and the interest rate from two markets | Chapters 11 and 12 |
+| K.6 to K.10 | Open the economy, and compare fixed and flexible rates | Chapter 20, Appendix J |
+| K.11 to K.15 | Change one part of the model and obtain four crises | Sections J.5 and J.7 |
+| K.16 to K.20 | Read the crises of Latin America and East Asia | Four crises |
+| K.21 and K.22 | Compare all cases, and practice | All |
+
+Read [Appendix J](https://quarcs-lab.github.io/macro102-site/notebooks/appJ-balance-of-payments-and-exchange-rates.html) first if words like *reserves*, *financial account*, or *domestic credit* are new to you. Both appendices use the same symbols. Both also follow the order of topics of De Gregorio (2007), with our own text, graphs, and numbers.
+
+<!-- cell -->
+
+## Why learn a classical model?
+
+**Part A. From two markets to one equilibrium.**
+
+In July 1997 Thailand let its currency float, and within a year the economy had shrunk by almost 8 percent. In September 1992 the United Kingdom also gave up a fixed exchange rate, and its economy began to recover. Both countries lost a peg. Why did one collapse and the other grow?
+
+The question needs a model in which the exchange rate, the interest rate, and output are decided together. Chapter 20 gives you part of it, because it explains how the interest rate moves the exchange rate. It does not explain what happens when the central bank runs out of reserves, or when firms owe dollars.
+The model of Mundell and Fleming adds what is missing, and it does so with three straight lines.
+
+#### A short history
+
+The model has two parents and one grandparent. Hicks (1937) drew the goods market and the money market in one diagram. Marcus Fleming (1962) and Robert Mundell (1963) opened that diagram to trade and to foreign lending. Both worked at the International Monetary Fund (Boughton 2003).
+Obstfeld and Rogoff (1995), among others, later rebuilt the subject from the decisions of households. The old model is still the first tool that many policy makers use. It is quick, it is transparent, and it gives the right sign for many questions.
+
+#### What the model cannot do
+
+Every model leaves something out, and you should know what. The three limits below will matter when we reach the crises. We will remove the second one ourselves.
+
+- **Prices are fixed.** The model describes one or two years. It does not explain inflation.
+- **Debts are missing.** The basic version has flows of lending but no stock of debt. We add debts in Section K.15.
+- **Expectations are simple rules.** People expect the present exchange rate to last, or they expect it to return to a normal value. We say each time which rule we use.
+
+::: {.callout-note .mo-bigidea title="The big idea"}
+**The question.** Why do some countries recover after a devaluation while others collapse?
+
+**The answer in one sentence.** The result depends on what breaks: the reserves, the belief in the peg, the supply of foreign loans, or the balance sheets of firms.
+
+**What goes in and what comes out.** Shocks and policies go in: spending, money, foreign interest rates, risk premiums. Output, the interest rate, and the exchange rate or the reserves come out.
+
+**Road map.**
+
+1. [Two markets at home](#k.5-output-and-the-interest-rate): the goods market and the money market.
+2. [Two regimes](#k.9-which-policy-which-shock-which-regime): the same shock with a fixed and with a flexible rate.
+3. [Four crises](#k.11-one-model-four-changes): one change for each.
+4. [Five cases](#k.21-what-do-crises-teach): what the model explains, and what it does not.
+:::
+
+<!-- cell -->
+
+## Setup
+
+The setup cells load the libraries, set the look of the charts, and store the address of the data. Run them once.
+They are the same as in Appendix J. The last cell draws curves with their names next to them, so that you can read a diagram without a legend.
+
+```{python}
+#| kind: folded
+# @title Setup: libraries, chart colors and the data location
+# Step 1: load the libraries
+import numpy as np                              # numbers and arrays
+import pandas as pd                             # data tables
+import plotly.express as px                     # quick charts from data tables
+import plotly.graph_objects as go               # charts built piece by piece
+import plotly.io as pio                         # settings shared by every chart
+from plotly.subplots import make_subplots       # charts with several panels
+from ipywidgets import interact, FloatSlider, IntSlider, Dropdown
+
+# Step 2: one light blue/green look for every chart
+BLUE, TEAL, GREEN, GRAY, RUST = "#16528c", "#008070", "#7fb23a", "#8a96a3", "#c4651a"
+pio.templates.default = "plotly_white"
+# the same chart size in Colab and on the website
+pio.templates["plotly_white"].layout.update(width=860, height=480)
+px.defaults.color_discrete_sequence = [BLUE, TEAL, GREEN, RUST, "#8e5ea2", "#5aa0d8"]
+WIDE = {"description_width": "initial"}         # show the full slider labels
+
+# Step 3, Colab only: let Plotly charts appear inside the interactive widgets
+try:
+    import google.colab
+    google.colab.output.enable_custom_widget_manager()
+except ImportError:
+    pass                                        # not running in Colab: nothing to do
+
+# Step 4: the data files of this appendix live in the GitHub repository of the book
+DATA_URL = "https://raw.githubusercontent.com/quarcs-lab/macro102-site/appendices-j-k/data/appK/"
+```
+
+```{python}
+#| kind: helper
+# @title Helper for the website versions (run this cell; you do not need to read it)
+def slider_figure(make_figure, name, values, start, label=None):
+    """Join precomputed versions of a figure with one slider (the website cannot run Python)."""
+    # Step 1: draw the figure once for every value
+    figures = [make_figure(**{name: v}) for v in values]
+    first = values.index(start)
+    # Step 2: copy every curve into one figure; only the start value's are visible
+    fig = go.Figure(layout=figures[first].layout)
+    owner = []                          # which precomputed figure each trace is from
+    for i, f in enumerate(figures):
+        for trace in f.data:
+            trace.visible = (i == first)
+            fig.add_trace(trace)
+            owner.append(i)
+    # Step 3: one slider step per value: its curves, title, labels and shapes
+    steps = []
+    for i, f in enumerate(figures):
+        layout = {"title": f.layout.title.to_plotly_json(),
+                  "annotations": [a.to_plotly_json() for a in f.layout.annotations],
+                  "shapes": [s.to_plotly_json() for s in f.layout.shapes]}
+        visible = [o == i for o in owner]
+        steps.append(dict(method="update", label=str(values[i]),
+                          args=[{"visible": visible}, layout]))
+    fig.update_layout(sliders=[dict(active=first, steps=steps, pad=dict(t=60),
+                                    currentvalue=dict(prefix=(label or name) + " = "))])
+    return fig
+```
+
+```{python}
+#| kind: helper
+# @title Helper for the diagrams (run this cell; you do not need to read it)
+Y_GRID = np.linspace(-9, 9, 181)                # output gaps for which we draw the curves
+
+
+def curves_figure(title, curves, points, y_range=(-6, 8), x_range=(-8, 8)):
+    """Curves in the plane of output and the interest rate.
+
+    curves: (name, output values, interest rates, color, dash); points: (name, output, interest rate, color)
+    """
+    fig = go.Figure()
+    for name, Y, i, color, dash in curves:
+        Y, i = np.broadcast_arrays(np.asarray(Y, float), np.asarray(i, float))
+        fig.add_scatter(x=Y, y=i, mode="lines", line=dict(color=color, dash=dash, width=3 if dash == "solid" else 2))
+        # Write the name of the curve near its right end inside the frame
+        inside = (Y > x_range[0]) & (Y < x_range[1] - 1.6) & (i > y_range[0] + 0.5) & (i < y_range[1] - 0.5)
+        if name and inside.any():
+            k = np.flatnonzero(inside)[-1]
+            slope = i[k] - i[k - 1]                              # keep the name off the line itself
+            falling = slope < -0.001
+            shift = 9 if falling else 16 if slope > 0.001 else -11
+            fig.add_annotation(x=Y[k], y=i[k], text=name, showarrow=False, xanchor="left" if falling else "right",
+                               xshift=6 if falling else 0, yshift=shift, font=dict(color=color))
+    for name, Y, i, color in points:
+        fig.add_scatter(x=[Y], y=[i], mode="markers", marker=dict(size=13, color=color))
+        fig.add_annotation(x=Y, y=i, text=name, showarrow=False, xanchor="right", xshift=-10, yshift=10,
+                           font=dict(color=color))
+    fig.update_layout(
+        title=title, showlegend=False,
+        xaxis=dict(title="Output gap, percent", range=x_range),
+        yaxis=dict(title="Interest rate, change in points", range=y_range),
+    )
+    return fig
+```
+
+<!-- cell -->
+
+## The goods market
+
+How much do firms produce when the interest rate and the exchange rate change? Chapter 11 answered the first half with the IS curve. This section adds the second half. The result is a curve that moves whenever the currency moves.
+
+#### Assumptions
+
+1. **Prices are fixed for a year or two.** The nominal and the real interest rate therefore move together, and so do the nominal and the real exchange rate.
+2. **Firms produce what buyers want**, as in the short-run model of Chapter 11.
+3. **Every variable is a change from a starting point.** At the start, all of them are zero. Output $\tilde{Y}$ is in percent of potential output, and the interest rate $i$ is in percentage points.
+4. **The exchange rate is the $E$ of this book**, foreign money per unit of home money. We write $e$ for its change in percent, measured in logarithms. A negative $e$ is a depreciation.
+
+#### Solving the model
+
+**Step 1: spending at home.** A higher interest rate lowers investment by $\bar{b}_i$ percent of output for each point. Other changes in demand, such as a tax cut or a boom abroad, are in $\bar{a}$.
+
+**Step 2: net exports.** A stronger currency makes home goods expensive, so net exports fall by $\bar{b}_e$ for each percent. Higher output also raises imports, by $\bar{b}_y$ for each percent of output. Together,
+
+$$nx = -\bar{b}_e\,e - \bar{b}_y\,\tilde{Y}.$$
+
+**Step 3: production equals spending.** Add the two parts:
+
+$$\tilde{Y} = \bar{a} - \bar{b}_i\,i - \bar{b}_e\,e - \bar{b}_y\,\tilde{Y}.$$
+
+Output is on both sides, because imports leak part of the demand to other countries. Move the last term to the left and divide by $1 + \bar{b}_y$. The leak makes the multiplier smaller than one, in contrast to the multiplier of Chapter 11.
+
+::: {.callout-important .mo-key title="Key result: the goods market of an open economy"}
+$$\tilde{Y} = \frac{\bar{a} - \bar{b}_i\,i - \bar{b}_e\,e}{1 + \bar{b}_y} \tag{1}$$
+
+Output rises when demand rises, when the interest rate falls, and when the currency loses value.
+
+**Islandia in numbers.** We use $\bar{b}_i = 1$, $\bar{b}_e = 1/3$, and $\bar{b}_y = 0.25$. A demand boom of 4 percent raises output by $4/1.25 = 3.2$ percent. A depreciation of 10 percent ($e = -10$) raises it by $3.33/1.25 = 2.7$ percent.
+:::
+
+Two of these numbers come from Chapter 20. There, investment and net exports each fall by 1 percent of output when the interest rate rises by 1 point. The interest rate moves the currency, and the currency moves trade. If one point moves the currency by 3 percent, each percent must move trade by one third.
+The number for imports is an illustration of our own.
+
+::: {.callout-tip .mo-inwords title="In words: why the currency is in the curve"}
+Harbor Boatworks sells boats to Mainland. If the dollar becomes cheaper, the same boat costs fewer euros, and more buyers come. Firms in Islandia hire workers, and the workers buy more. Part of what they buy comes from abroad, so the effect at home is smaller than the first wave of orders.
+:::
+
+<!-- cell -->
+
+### Fig. 1: The goods market curve
+
+**Goal.** See that the interest rate moves you along the curve, while demand and the currency move the curve itself.
+
+```{python}
+# Numbers of the economy, used in the whole appendix
+B_I = 1.0          # investment falls by this much, percent of output, for 1 point of interest
+B_E = 1 / 3        # net exports fall by this much when E rises by 1 percent
+B_Y = 0.25         # imports rise by this much when output rises by 1 percent
+
+
+def goods_output(i, demand=0.0, e=0.0):
+    """Equation (1): output for an interest rate, a change in demand and a change in the currency."""
+    return (demand - B_I * i - B_E * e) / (1 + B_Y)
+
+
+def is_curve(Y, demand=0.0, e=0.0):
+    """Equation (1) solved for the interest rate, to draw the curve."""
+    return (demand - B_E * e - (1 + B_Y) * Y) / B_I
+
+
+print(f"demand +4:         output {goods_output(0, demand=4):+.1f}")
+print(f"interest rate +1:  output {goods_output(1):+.1f}")
+print(f"currency -10%:     output {goods_output(0, e=-10):+.1f}")
+```
+
+```{python}
+def is_figure(demand=0.0, e=-10.0):
+    """Fig. 1: the goods market curve before and after a shock."""
+    curves = [("before", Y_GRID, is_curve(Y_GRID), GRAY, "dash"),
+              ("after", Y_GRID, is_curve(Y_GRID, demand, e), BLUE, "solid")]
+    Y = goods_output(0, demand, e)
+    title = f"At an unchanged interest rate,<br>output moves by {Y:+.1f} percent"
+    return curves_figure(title, curves, [("", Y, 0, BLUE)])
+
+
+is_figure()
+```
+
+```{python}
+#| kind: widget
+interact(
+    is_figure,
+    demand=FloatSlider(value=0.0, min=-4, max=4, step=1, description="demand", style=WIDE),
+    e=FloatSlider(value=-10.0, min=-20, max=20, step=5, description="change of E, percent", style=WIDE),
+);
+```
+
+```{python}
+#| kind: website
+# @title Website version: a slider for the exchange rate
+slider_figure(is_figure, "e", [-20.0, -10.0, 0.0, 10.0, 20.0], start=-10.0, label="change of E, percent")
+```
+
+**Source.** Equation (1) with the numbers of Islandia.
+
+**What to notice.**
+
+- The curve slopes down, as in Chapter 11. A higher interest rate means less investment.
+- A fall in $E$ moves the whole curve to the right. A rise moves it to the left.
+- An appreciation of 10 percent costs as much output as a fall in demand of 3.3 percent.
+
+**Your turn.** The government raises taxes, and demand falls by 4 percent of output. Which change in $E$ would keep output constant at an unchanged interest rate?
+
+<details><summary>Hint</summary>
+
+The top of equation (1) must stay at zero, so $-4 - e/3 = 0$ and $e = -12$. The currency must lose 12 percent. Check with `goods_output(0, demand=-4, e=-12)`.
+
+</details>
+
+```{python}
+# Your turn: try it here
+```
+
+<!-- cell -->
+
+## The money market
+
+The goods market gives one line and two unknowns, output and the interest rate. We need a second relation. It comes from the demand for money, which Chapter 12 studied for a given level of output.
+
+#### Assumptions
+
+1. **People need more money when output is higher**, one percent more for each percent of output. This is the quantity theory of Chapter 8 in the short run.
+2. **People hold less money when the interest rate is higher**, because money pays nothing. Each point lowers the demand by $\bar{\psi}$ percent.
+3. **The demand can also move by itself**, by $u$. A panic that sends people to cash is one example.
+
+#### Solving the model
+
+The central bank decides the supply of money, and the public decides the demand. Let $m$ be the change in the quantity of money, in percent. Demand equals supply when
+
+$$m = \tilde{Y} - \bar{\psi}\,i + u.$$
+
+Compare this line with equation (12) of [Chapter 12](https://quarcs-lab.github.io/macro102-site/notebooks/ch12-monetary-policy-and-the-phillips-curve.html), where the interest rate was the demand for money minus its supply. The only new part is output. Solve for the interest rate to obtain the second curve.
+
+::: {.callout-important .mo-key title="Key result: the money market"}
+$$i = \frac{\tilde{Y} - m + u}{\bar{\psi}} \tag{2}$$
+
+The interest rate rises when output needs more money, and it falls when the central bank supplies more.
+
+**Islandia in numbers.** With $\bar{\psi} = 2$, output 4 percent higher and unchanged money raise the interest rate by 2 points. Four percent more money at unchanged output lowers it by 2 points.
+:::
+
+Economists call this line the **LM curve**. The letters stand for liquidity and money. The curve slopes up for one reason: a growing economy asks for more money, and with a fixed supply the price of money must rise.
+
+::: {.callout-tip .mo-inwords title="In words: a town with a fixed number of coins"}
+Imagine a town with a fixed number of coins. When business is good, every shop needs more coins in the drawer. Nobody can create new ones, so people compete for them and offer interest. The rate rises until some people decide that they can live with an emptier drawer.
+:::
+
+<!-- cell -->
+
+### Fig. 2: The money market curve
+
+**Goal.** Compare a central bank that fixes the quantity of money with a central bank that fixes the interest rate.
+
+```{python}
+PSI = 2.0          # people hold this much less money, in percent, for 1 point of interest
+
+
+def lm_curve(Y, money=0.0, panic=0.0):
+    """Equation (2): the interest rate at which people hold the existing money."""
+    return (Y - money + panic) / PSI
+
+
+print(f"output +4:           interest rate {lm_curve(4):+.1f}")
+print(f"money +4:            interest rate {lm_curve(0, money=4):+.1f}")
+print(f"money demand +4:     interest rate {lm_curve(0, panic=4):+.1f}")
+```
+
+```{python}
+def lm_figure(money=4.0, panic=0.0):
+    """Fig. 2: the money market curve after a change in the supply or the demand for money."""
+    curves = [("before", Y_GRID, lm_curve(Y_GRID), GRAY, "dash"),
+              ("fixed money", Y_GRID, lm_curve(Y_GRID, money, panic), TEAL, "solid"),
+              ("fixed rate", Y_GRID, 0 * Y_GRID, RUST, "dot")]
+    i = lm_curve(0, money, panic)
+    title = f"At unchanged output, the interest<br>rate moves by {i:+.1f} points"
+    return curves_figure(title, curves, [("", 0, i, TEAL)])
+
+
+lm_figure()
+```
+
+```{python}
+#| kind: widget
+interact(
+    lm_figure,
+    money=FloatSlider(value=4.0, min=-8, max=8, step=2, description="money, percent", style=WIDE),
+    panic=FloatSlider(value=0.0, min=-8, max=8, step=2, description="money demand, percent", style=WIDE),
+);
+```
+
+```{python}
+#| kind: website
+# @title Website version: a slider for the quantity of money
+slider_figure(lm_figure, "money", [-8.0, -4.0, 0.0, 4.0, 8.0], start=4.0, label="change of money, percent")
+```
+
+**Source.** Equation (2) with the numbers of Islandia.
+
+**What to notice.**
+
+- More money moves the curve down, and a higher demand for money moves it up. The two are mirror images.
+- A central bank that fixes its interest rate faces the dotted flat line. It supplies any amount of money at that rate.
+- The flat line is the MP curve of Chapter 12. It is the money market of almost every central bank today.
+
+**Your turn.** A panic raises the demand for money by 6 percent. How much money must the central bank create to keep the interest rate unchanged?
+
+<details><summary>Hint</summary>
+
+In equation (2) the terms $m$ and $u$ enter with opposite signs. Six percent more money cancels the panic completely. This is what a lender of last resort does.
+
+</details>
+
+```{python}
+# Your turn: try it here
+```
+
+<!-- cell -->
+
+## Output and the interest rate
+
+Now put the two lines together. For the moment the exchange rate does not move, and we ask what fiscal policy and monetary policy do at home. The answer depends on what the central bank holds constant.
+
+#### Solving the model
+
+**Case 1: the central bank fixes money.** Substitute the interest rate of equation (2) into equation (1) and collect output:
+
+$$\tilde{Y} = \frac{\bar{a} - \bar{b}_e\,e + (\bar{b}_i/\bar{\psi})\,(m - u)}{1 + \bar{b}_y + \bar{b}_i/\bar{\psi}}.$$
+
+The new term $\bar{b}_i/\bar{\psi}$ in the denominator is the brake of the money market. A boom needs more money, the interest rate rises, and investment falls. Demand of 4 percent now raises output by $4/1.75 = 2.3$ percent and the interest rate by 1.1 points.
+
+**Case 2: the central bank fixes the interest rate.** The flat line has no brake. The bank creates the money that the boom needs, and equation (1) alone decides output. The same demand raises output by 3.2 percent, and money grows by 3.2 percent too.
+
+::: {.callout-tip .mo-inwords title="In words: two ways to run a central bank"}
+A central bank can fix the quantity of money and let the interest rate move, or fix the rate and let money move. It cannot do both. Textbooks of the 1960s described the first, and most central banks now do the second. The two give the same answers for policy if you remember which one you use.
+:::
+
+#### Which one should we use?
+
+We will use both, and for a reason. A fixed quantity of money is the classical case, and it makes the great results of Mundell and Fleming very clear. A fixed interest rate describes a modern central bank, and we need it for the last crisis.
+Section K.9 compares them. Poole (1970) showed that the choice matters for stability. A fixed rate is safer when money demand jumps, and fixed money is safer when spending jumps.
+
+<!-- cell -->
+
+### Fig. 3: Output and the interest rate at home
+
+**Goal.** Move demand and money, and compare the two ways to run a central bank.
+
+```{python}
+def home_equilibrium(demand=0.0, money=0.0, e=0.0, bank="fixed money"):
+    """Output and the interest rate where both markets clear, for a given exchange rate."""
+    if bank == "fixed money":
+        brake = B_I / PSI                                    # the reaction of the money market
+        Y = (demand - B_E * e + brake * money) / (1 + B_Y + brake)
+        return Y, lm_curve(Y, money)
+    return goods_output(0, demand, e), 0.0                   # the bank keeps its interest rate
+
+
+for bank in ("fixed money", "fixed rate"):
+    Y, i = home_equilibrium(demand=4, bank=bank)
+    print(f"demand +4, {bank}: output {Y:+.1f}, interest rate {i:+.1f}")
+Y, i = home_equilibrium(money=4)
+print(f"money +4:             output {Y:+.1f}, interest rate {i:+.1f}")
+```
+
+```{python}
+def home_figure(demand=4.0, money=0.0, bank="fixed money"):
+    """Fig. 3: the goods market and the money market in one diagram."""
+    Y, i = home_equilibrium(demand, money, bank=bank)
+    second = lm_curve(Y_GRID, money) if bank == "fixed money" else 0 * Y_GRID
+    curves = [("", Y_GRID, is_curve(Y_GRID), GRAY, "dash"),
+              ("goods", Y_GRID, is_curve(Y_GRID, demand), BLUE, "solid"),
+              ("money", Y_GRID, second, TEAL, "solid")]
+    title = f"Output {Y:+.1f} percent,<br>interest rate {i:+.1f} points"
+    return curves_figure(title, curves, [("start", 0, 0, GRAY), ("new", Y, i, RUST)])
+
+
+home_figure()
+```
+
+```{python}
+#| kind: widget
+interact(
+    home_figure,
+    demand=FloatSlider(value=4.0, min=-6, max=6, step=1, description="demand", style=WIDE),
+    money=FloatSlider(value=0.0, min=-8, max=8, step=2, description="money", style=WIDE),
+    bank=Dropdown(options=["fixed money", "fixed rate"], description="central bank", style=WIDE),
+);
+```
+
+```{python}
+#| kind: website
+# @title Website version: a slider for demand
+slider_figure(home_figure, "demand", [-6.0, -4.0, -2.0, 0.0, 2.0, 4.0, 6.0], start=4.0, label="demand, percent")
+```
+
+**Source.** Equations (1) and (2) with the numbers of Islandia.
+
+**What to notice.**
+
+- With fixed money, part of the boom is lost to a higher interest rate. Economists call this loss **crowding out**.
+- With a fixed interest rate there is no crowding out, and output moves more.
+- Money moves output only if it moves the interest rate. In the next sections, foreign lenders will take that power away.
+
+**Your turn.** The government cuts spending by 4 percent of output and asks the central bank to keep output constant. How much must money grow?
+
+<details><summary>Hint</summary>
+
+Output is zero when $-4 + 0.5\,m = 0$, so $m = 8$ percent, and the interest rate falls by 4 points. Check with `home_equilibrium(demand=-4, money=8)`.
+
+</details>
+
+```{python}
+# Your turn: try it here
+```
+
+::: {.mo-takeaway}
+Two lines decide output and the interest rate. What the central bank holds constant decides how steep the second line is.
+:::
+
+::: {.callout-note .mo-check title="Check your understanding"}
+**1.** Why does the multiplier fall when imports react more strongly to output?
+
+<details><summary>Answer</summary>
+
+A larger $\bar{b}_y$ sends more of each new dollar of demand abroad. The denominator of equation (1) grows, and output at home rises less. Small open economies therefore have small multipliers.
+
+</details>
+
+**2.** A new payment app lowers the demand for money by 3 percent. What happens to output if the central bank fixes money, and if it fixes its interest rate?
+
+<details><summary>Answer</summary>
+
+With fixed money, the interest rate falls and output rises by $1.5/1.75 = 0.9$ percent. With a fixed interest rate, the bank withdraws the money that nobody wants and output does not change. The app matters only in the first case.
+
+</details>
+:::
+<!-- cell -->
+
+## External balance and the mobility of capital
+
+**Part B. The open economy.**
+
+So far the economy could buy abroad without asking how it pays. Appendix J showed that this is not possible: a current account deficit must be financed by lenders or by reserves. We now add that condition as a third curve.
+The new curve carries the main idea of Mundell and Fleming, because its slope shows how freely money crosses the border.
+
+#### Assumptions
+
+1. **The current account equals net exports.** We leave out income from abroad, and we keep the capital account and the errors at zero.
+2. **Foreign lending follows returns.** Lenders compare what they earn at home and abroad. They look at the interest rate $i$, the foreign rate $i^w$, a risk premium $f$, and the change in $E$ that they expect, $e^e$.
+3. **The strength of the reaction is $\bar{b}_k$.** It says how much more foreigners lend, in percent of output, when the return rises by 1 point.
+
+#### Solving the model
+
+**Step 1: the return.** A bond of Islandia pays $i$. If the dollar is expected to gain $e^e$ percent, a foreign investor earns that gain too. The extra return over a foreign bond is $i - i^w - f + e^e$.
+
+**Step 2: the payments.** Equation (1) of Appendix J said that the change in reserves equals the current account plus the net borrowing of everybody else. With our two assumptions it becomes a line.
+
+::: {.callout-important .mo-key title="Key result: external balance"}
+$$\Delta FX = \underbrace{-\bar{b}_e\,e - \bar{b}_y\,\tilde{Y}}_{\text{net exports}} + \underbrace{\bar{b}_k\,(i - i^w - f + e^e)}_{\text{foreign lending}} \tag{3}$$
+
+Reserves are constant when foreign lending pays for the trade deficit exactly.
+
+**Islandia in numbers.** Output rises by 4 percent, so imports rise by 1 percent of output. If $\bar{b}_k = 0.5$, the interest rate must rise by 2 points to attract the money. If $\bar{b}_k = 5$, it must rise by only 0.2 points.
+:::
+
+Set $\Delta FX = 0$ and draw the interest rate against output. The slope is $\bar{b}_y/\bar{b}_k$. This is the **external balance curve**, which older books call the BP curve. Points above it bring in more foreign money than the country needs, and points below it bring in less.
+
+**Step 3: perfect mobility.** Suppose that lenders react very strongly, so that $\bar{b}_k$ is very large. The smallest gap in returns would then attract an endless flow of money. The gap must disappear, and the curve becomes a flat line.
+
+::: {.callout-important .mo-key title="Key result: interest parity"}
+$$i = i^w + f - e^e \tag{4}$$
+
+With perfect mobility the home interest rate equals the foreign rate, plus the risk premium, minus the gain that people expect on the home currency.
+
+**Islandia in numbers.** The foreign rate is 4 percent and the premium is 1 point. If people expect the dollar to lose 5 percent ($e^e = -5$), Islandia must pay $4 + 1 + 5 = 10$ percent.
+:::
+
+Equation (4) is the interest parity of Chapter 20, equation (8), with a risk premium. The last term is the most dangerous one. When people expect a depreciation, the interest rate rises today, before anything else has happened.
+
+::: {.callout-tip .mo-inwords title="In words: water and a dam"}
+Think of money as water and of interest rates as the level of two lakes. If a wide canal joins them, the levels must be equal. If a dam stands between them, each lake keeps its own level. Capital mobility is the width of the canal.
+:::
+
+<!-- cell -->
+
+### Fig. 4: External balance and the width of the canal
+
+**Goal.** See how capital mobility changes the slope of the external balance curve.
+
+```{python}
+PERFECT = 1e6                                    # a very large reaction of foreign lenders
+
+
+def bp_curve(Y, mobility=PERFECT, e=0.0, foreign=0.0):
+    """Equation (3) with constant reserves: the interest rate that attracts enough lending.
+
+    foreign: the foreign interest rate plus the premium minus the expected gain on the currency
+    """
+    return foreign + (B_E * e + B_Y * Y) / mobility
+
+
+for b_k in (0.2, 0.5, 3, PERFECT):
+    print(f"mobility {b_k:>9}: output +4 needs an interest rate of {bp_curve(4, b_k):+.2f}")
+```
+
+```{python}
+def bp_figure(mobility=0.5, foreign=0.0):
+    """Fig. 4: the external balance curve for one degree of capital mobility."""
+    curves = [("low mobility", Y_GRID, bp_curve(Y_GRID, 0.2), GRAY, "dash"),
+              ("perfect", Y_GRID, bp_curve(Y_GRID, PERFECT), GRAY, "dash"),
+              ("yours", Y_GRID, bp_curve(Y_GRID, mobility, foreign=foreign), GREEN, "solid")]
+    title = f"Output +4 needs an interest rate<br>of {bp_curve(4, mobility, foreign=foreign):+.1f} points"
+    return curves_figure(title, curves, [("", 4, bp_curve(4, mobility, foreign=foreign), GREEN)])
+
+
+bp_figure()
+```
+
+```{python}
+#| kind: widget
+interact(
+    bp_figure,
+    mobility=Dropdown(options=[0.2, 0.5, 1.0, 3.0, 10.0], value=0.5, description="mobility", style=WIDE),
+    foreign=FloatSlider(value=0.0, min=-3, max=3, step=1, description="foreign rate + premium", style=WIDE),
+);
+```
+
+```{python}
+#| kind: website
+# @title Website version: a slider for capital mobility
+slider_figure(bp_figure, "mobility", [0.2, 0.5, 1.0, 3.0, 10.0], start=0.5, label="capital mobility")
+```
+
+**Source.** Equation (3) with the numbers of Islandia.
+
+**What to notice.**
+
+- With low mobility the curve is steep. A boom needs a much higher interest rate, or it drains reserves.
+- With high mobility the curve is almost flat. The country can finance any deficit at the foreign rate, as long as lenders trust it.
+- A higher premium moves the whole curve up. The country then pays more for the same loan.
+
+**Your turn.** A government forbids foreign loans, so $\bar{b}_k = 0$. What does equation (3) say about output if reserves must stay constant and the exchange rate is fixed?
+
+<details><summary>Hint</summary>
+
+Only net exports are left, so $-\bar{b}_y\tilde{Y} = 0$ and output cannot move at all. The curve is vertical. With closed borders for money, the balance of trade rules the economy.
+
+</details>
+
+```{python}
+# Your turn: try it here
+```
+
+<!-- cell -->
+
+### The complete model in one function
+
+The three equations have more letters than equations, so something must be given from outside. The **regime** decides what is given. With a fixed rate, $e$ is given and money adjusts. With a flexible rate, the central bank chooses money or its interest rate, and $e$ adjusts.
+
+The function below writes the three equations and the rule of the regime as a system of four lines, and then it solves the system. Every section from here to the end uses this function. The later arguments, such as `stop`, stay at zero until we need them.
+
+```{python}
+def mundell_fleming(regime, demand=0.0, money=0.0, panic=0.0, foreign_rate=0.0, premium=0.0, expected=0.0,
+                    devaluation=0.0, stop=0.0, mobility=PERFECT, bank_rate=None, returns=False):
+    """Equations (1), (2) and (3) with the rule of the regime. All values are changes from the start.
+
+    regime: "fixed" (E is given) or "flexible" (money is given, or the interest rate if bank_rate is a number)
+    expected: expected change of E, percent; returns=True uses the rule of Chapter 20 instead
+    """
+    size = max(mobility, 1.0)                                # divide the third line by it: safer arithmetic
+    A, b = np.zeros((4, 4)), np.zeros(4)                     # unknowns: Y, i, e, money
+    A[0], b[0] = [1 + B_Y, B_I, B_E, 0], demand              # goods market
+    A[1], b[1] = [1, -PSI, 0, -1], -panic                    # money market
+    A[2] = [-B_Y / size, mobility / size, -B_E / size, 0]    # external balance
+    b[2] = (mobility * (foreign_rate + premium - expected) + stop) / size
+    if returns:                                              # people expect E to come back in N_YEARS
+        A[2, 2] -= mobility / size / N_YEARS
+    if regime == "fixed":
+        A[3], b[3] = [0, 0, 1, 0], -devaluation
+    elif bank_rate is None:
+        A[3], b[3] = [0, 0, 0, 1], money
+    else:
+        A[3], b[3] = [0, 1, 0, 0], bank_rate
+    Y, i, e, m = np.linalg.solve(A, b)
+    return {"output": Y, "interest": i, "E": e, "money": m, "net exports": -B_E * e - B_Y * Y}
+
+
+N_YEARS = 3.0                                                # used only with returns=True (Section K.10)
+cases = {"tax cut, fixed rate": mundell_fleming("fixed", demand=4),
+         "tax cut, flexible rate": mundell_fleming("flexible", demand=4),
+         "more money, flexible rate": mundell_fleming("flexible", money=4)}
+pd.DataFrame(cases).T.round(1) + 0.0                         # + 0.0 turns -0.0 into 0.0
+```
+
+The table already contains the main results of Part B. A tax cut raises output with a fixed rate and does nothing with a flexible rate. More money raises output with a flexible rate. The next two sections explain why.
+
+<!-- cell -->
+
+## A fixed exchange rate
+
+Suppose that the Bank of Islandia promises 0.92 euros per dollar and keeps the promise. Capital moves freely, and people believe the bank. What can the government still do?
+
+#### Solving the model
+
+**Step 1: the interest rate is given.** With $e = 0$ and $e^e = 0$, equation (4) gives $i = i^w + f$. The bank has no choice about the interest rate.
+
+**Step 2: output follows from the goods market.** Put this rate into equation (1). On a normal day $e$ is zero, and we keep it in the formula for the day of a devaluation.
+
+::: {.callout-important .mo-key title="Key result: output with a fixed exchange rate"}
+$$\tilde{Y} = \frac{\bar{a} - \bar{b}_i\,(i^w + f - e^e) - \bar{b}_e\,e}{1 + \bar{b}_y} \tag{5}$$
+
+Demand moves output with its full strength. The quantity of money does not appear in the formula.
+
+**Islandia in numbers.** A demand boom of 4 percent raises output by 3.2 percent. A rise of 2 points in the foreign rate lowers it by 1.6 percent. A devaluation of 10 percent raises it by 2.7 percent.
+:::
+
+**Step 3: money adjusts.** The public chooses how much money it holds, as we saw in Section J.7. With output 3.2 percent higher and an unchanged interest rate, people want 3.2 percent more money. They sell euros to the bank to get it, and reserves rise.
+
+#### Why fiscal policy is strong
+
+In the closed economy a tax cut raised the interest rate and crowded out investment. Here the interest rate cannot rise, because foreign money comes in at once. The bank buys that money to hold the peg, and it creates dollars in exchange.
+The inflow removes the brake, so the full multiplier works.
+
+#### Why monetary policy is powerless
+
+Suppose that the bank creates 4 percent more money by lending to the government. The interest rate begins to fall, and lenders leave. They bring their dollars to the bank and take euros. The process ends when the new money has disappeared.
+Only one thing has changed: the bank owns more government debt and fewer reserves. This is the drain of Appendix J, and Section K.12 will turn it into a crisis.
+
+#### The only tool that is left
+
+The bank can still change the promise itself. A **devaluation** lowers $E$ and makes home goods cheaper, so output rises. It works once. If people think that it will happen again, $e^e$ becomes negative, the interest rate rises, and output falls.
+
+<!-- cell -->
+
+### Fig. 5: Fiscal policy and a devaluation with a fixed rate
+
+**Goal.** Follow the money market curve as it moves without any decision of the central bank.
+
+```{python}
+def regime_figure(regime, title, demand=0.0, money=0.0, devaluation=0.0, mobility=PERFECT):
+    """The three curves before and after a policy. Dashed lines show the situation before."""
+    new = mundell_fleming(regime, demand=demand, money=money, devaluation=devaluation, mobility=mobility)
+    Y, i, e = new["output"], new["interest"], round(new["E"], 1) + 0.0
+    curves = [("", Y_GRID, is_curve(Y_GRID), BLUE, "dash"),
+              ("", Y_GRID, lm_curve(Y_GRID), TEAL, "dash"),
+              ("goods", Y_GRID, is_curve(Y_GRID, demand, e), BLUE, "solid"),
+              ("money", Y_GRID, lm_curve(Y_GRID, new["money"]), TEAL, "solid"),
+              ("external", Y_GRID, bp_curve(Y_GRID, mobility, e), GREEN, "solid")]
+    title = title + f"<br>output {Y:+.1f}, E {e:+.0f}, money {new['money']:+.1f} percent"
+    return curves_figure(title, curves, [("start", 0, 0, GRAY), ("new", Y, i, RUST)])
+
+
+def fixed_figure(demand=4.0, devaluation=0.0):
+    """Fig. 5: policy with a fixed exchange rate and perfect capital mobility."""
+    return regime_figure("fixed", "Fixed rate:", demand=demand, devaluation=devaluation)
+
+
+fixed_figure()
+```
+
+```{python}
+#| kind: widget
+interact(
+    fixed_figure,
+    demand=FloatSlider(value=4.0, min=-4, max=4, step=1, description="demand", style=WIDE),
+    devaluation=FloatSlider(value=0.0, min=0, max=20, step=5, description="devaluation, percent", style=WIDE),
+);
+```
+
+```{python}
+#| kind: website
+# @title Website version: a slider for demand
+slider_figure(fixed_figure, "demand", [-4.0, -2.0, 0.0, 2.0, 4.0], start=4.0, label="demand, percent")
+```
+
+**Source.** Equations (1) to (3) with the numbers of Islandia. The diagram is standard. De Gregorio (2007, chapter 20) discusses the same cases.
+
+**What to notice.**
+
+- The goods market curve moves because the government acts. The money market curve follows because foreigners bring money.
+- The new equilibrium is again on the flat green line, since the interest rate cannot leave it.
+- With a negative demand shock, everything runs backward. Money and reserves fall, and nobody at the central bank can stop the recession.
+
+**Your turn.** Demand falls by 4 percent. Which devaluation would bring output back to zero?
+
+<details><summary>Hint</summary>
+
+In equation (5) the numerator must be zero: $-4 - e/3 = 0$, so $e = -12$. A devaluation of 12 percent does it. Check with `mundell_fleming("fixed", demand=-4, devaluation=12)`.
+
+</details>
+
+```{python}
+# Your turn: try it here
+```
+
+<!-- cell -->
+
+## A flexible exchange rate
+
+Now the bank makes no promise about the currency. It chooses the quantity of money, and the market finds the exchange rate. We keep perfect mobility, and for the moment people expect the present exchange rate to last.
+
+#### Solving the model
+
+**Step 1: the interest rate is given again.** Equation (4) with $e^e = 0$ gives $i = i^w + f$. The world decides the interest rate in both regimes.
+
+**Step 2: output follows from the money market.** With $i$ given and $m$ chosen by the bank, equation (2) has only one unknown left. Output must be at the level where people want to hold exactly this money.
+
+::: {.callout-important .mo-key title="Key result: output with a flexible exchange rate and fixed money"}
+$$\tilde{Y} = m - u + \bar{\psi}\,(i^w + f - e^e) \tag{6}$$
+
+Money moves output with its full strength. The demand for goods does not appear in the formula.
+
+**Islandia in numbers.** Four percent more money raises output by 4 percent. A demand boom of 4 percent does not change output at all.
+:::
+
+**Step 3: the exchange rate closes the goods market.** Equation (1) now decides $e$. After 4 percent more money, demand must rise by 5 percent, so $E$ must fall by 15 percent. After the tax cut, $E$ rises by 12 percent, and net exports fall by as much as the tax cut added.
+
+#### Two transmission channels, two regimes
+
+With a fixed rate, policy worked through money that flows in or out. With a flexible rate, it works through the price of the currency.
+A tax cut pushes the interest rate up a little, and lenders arrive. The dollar gains value until exporters have lost what the tax cut gave. More money pushes the rate down a little, and lenders leave. The dollar loses value until exports have grown enough.
+
+::: {.callout-tip .mo-inwords title="In words: who pays for the tax cut?"}
+In a closed economy, investors pay for a tax cut, because the interest rate rises. With a flexible exchange rate, exporters pay for it. Harbor Boatworks loses foreign orders although it did nothing wrong, and its workers may never learn why.
+:::
+
+<!-- cell -->
+
+### Fig. 6: Monetary and fiscal policy with a flexible rate
+
+**Goal.** Follow the goods market curve as it moves without any decision of the government.
+
+```{python}
+def flexible_figure(money=4.0, demand=0.0):
+    """Fig. 6: policy with a flexible exchange rate and perfect capital mobility."""
+    return regime_figure("flexible", "Flexible rate:", demand=demand, money=money)
+
+
+flexible_figure()
+```
+
+```{python}
+#| kind: widget
+interact(
+    flexible_figure,
+    money=FloatSlider(value=4.0, min=-4, max=4, step=1, description="money", style=WIDE),
+    demand=FloatSlider(value=0.0, min=-4, max=4, step=1, description="demand", style=WIDE),
+);
+```
+
+```{python}
+#| kind: website
+# @title Website version: a slider for the quantity of money
+slider_figure(flexible_figure, "money", [-4.0, -2.0, 0.0, 2.0, 4.0], start=4.0, label="money, percent")
+```
+
+**Source.** Equations (1) to (3) with the numbers of Islandia.
+
+**What to notice.**
+
+- The bank moves the money curve, and the currency moves the goods curve until all three lines meet.
+- Move only the slider for demand. The goods curve does not stay where demand puts it, because the currency brings it back.
+- The change in $E$ is large. Trade reacts slowly to prices, so the currency has to do a lot of work.
+
+**Your turn.** The government cuts taxes by 4 percent of output, and it wants the exchange rate to stay constant. How much must money grow?
+
+<details><summary>Hint</summary>
+
+A constant $E$ means the result of the fixed rate, so output rises by 3.2 percent and people want 3.2 percent more money. If the bank supplies it, the exchange rate does not move. A flexible rate with this policy looks exactly like a peg.
+
+</details>
+
+```{python}
+# Your turn: try it here
+```
+
+::: {.callout-note .mo-check title="Check your understanding"}
+**1.** Two politicians disagree. One says that a fiscal expansion always creates jobs, and the other says that it never does. Who is right in this model?
+
+<details><summary>Answer</summary>
+
+Both, in different regimes. With free capital and a fixed rate, the expansion works with its full strength. With a flexible rate and fixed money, the currency gains value and cancels it.
+
+</details>
+
+**2.** Why does the interest rate return to the same value in both figures?
+
+<details><summary>Answer</summary>
+
+With perfect mobility the external balance curve is flat. Any other interest rate would bring in or push out an endless flow of money. Quantities or the exchange rate must therefore adjust, and the interest rate cannot.
+
+</details>
+:::
+
+<!-- cell -->
+
+## Which policy, which shock, which regime?
+
+We can now answer the questions that Section J.9 left open. First we ask which policy works at each degree of capital mobility. Then we ask which regime keeps output steadier when a shock arrives.
+
+<!-- cell -->
+
+### Fig. 7: Policy at every degree of capital mobility
+
+**Goal.** Find out how much the results depend on perfect mobility.
+
+```{python}
+grid = np.round(10 ** np.linspace(-2, 2, 81), 4)          # from almost closed (0.01) to very open (100)
+rows = []
+for b_k in grid:
+    rows.append([b_k, "tax cut, fixed rate", mundell_fleming("fixed", demand=4, mobility=b_k)["output"]])
+    rows.append([b_k, "tax cut, flexible rate", mundell_fleming("flexible", demand=4, mobility=b_k)["output"]])
+    rows.append([b_k, "more money, flexible rate", mundell_fleming("flexible", money=4, mobility=b_k)["output"]])
+policy = pd.DataFrame(rows, columns=["mobility", "policy", "output"])
+
+fig = px.line(policy, x="mobility", y="output", color="policy", log_x=True,
+              labels={"mobility": "Capital mobility (logarithmic scale)", "output": "Output, percent", "policy": ""},
+              title="A tax cut needs open borders and a fixed<br>rate; money needs a flexible rate")
+fig.update_layout(legend=dict(orientation="h", y=-0.2), xaxis=dict(tickvals=[0.01, 0.1, 1, 10, 100]))
+fig
+```
+
+**Source.** The model of equations (1) to (3). Demand or money rises by 4 percent.
+
+**What to notice.**
+
+- With perfect mobility the policies change places completely. A tax cut gives 3.2 with a fixed rate and 0 with a flexible rate.
+- With closed borders the ranking of the tax cut is reversed. A fixed rate gives 0, because the trade deficit drains money. A flexible rate gives 2.7, because the currency falls and trade stays balanced.
+- The two lines for the tax cut cross at a mobility of 0.5. Practice problem 2 asks you to explain that number.
+- More money with a fixed rate is not in the figure. It gives zero at every degree of mobility, since all of it leaves as reserves in the end.
+
+**Your turn.** China limited capital flows for decades and kept its exchange rate stable. Which part of the figure describes it, and what does the figure say about fiscal policy there?
+
+<details><summary>Hint</summary>
+
+Look at the left side, on the line of the fixed rate. A fiscal expansion raises output less than with open borders, and it costs reserves. A country with a large trade surplus can afford that for a long time.
+
+</details>
+
+```{python}
+# Your turn: try it here
+```
+
+<!-- cell -->
+
+### Four shocks under three rules
+
+A government does not choose its shocks, but it chooses its regime. The next table hits the same economy with four shocks. In the lending boom, the risk premium falls by 2 points. For the flexible rate it uses two versions: a bank that fixes money, and a bank that moves its interest rate to protect output.
+
+The flexible columns use the rule of Chapter 20 for expectations: people expect the exchange rate to return to its normal value after three years. With this rule, $e^e = -e/n$, and the interest rate at home can differ from the foreign one for some time. Put it into equation (4) and solve for the exchange rate.
+
+::: {.callout-important .mo-key title="Key result: the exchange rate when people expect it to return"}
+$$e = n\,(i - i^w - f) \tag{7}$$
+
+A central bank that raises its interest rate above the foreign one makes the currency stronger. A higher premium makes it weaker.
+
+**Islandia in numbers.** With $n = 3$, a cut of 2 points in the interest rate lowers $E$ by 6 percent.
+:::
+
+Equation (7) is equation (8) of Chapter 20 in our notation. The bank that protects output can now choose its rate. Set $\tilde{Y} = 0$ in equation (1), use (7) for $e$, and solve for $i$. After a fall in demand of 4 percent, the bank cuts by 2 points and the currency loses 6 percent.
+
+```{python}
+def steady_rate(demand=0.0, foreign_rate=0.0, premium=0.0):
+    """The interest rate that keeps output constant, from equations (1) and (7)."""
+    return (demand + B_E * N_YEARS * (foreign_rate + premium)) / (B_I + B_E * N_YEARS)
+
+
+SHOCKS = {"demand -4": dict(demand=-4), "foreign rate +2": dict(foreign_rate=2),
+          "lending boom": dict(premium=-2), "money demand +4": dict(panic=4)}
+rows = []
+for name, shock in SHOCKS.items():
+    fixed = mundell_fleming("fixed", **shock)
+    money = mundell_fleming("flexible", returns=True, **shock)
+    known = {k: v for k, v in shock.items() if k != "panic"}       # a panic does not call for a new rate
+    bank = mundell_fleming("flexible", returns=True, bank_rate=steady_rate(**known), **shock)
+    rows.append([name, fixed["output"], money["output"], bank["output"], bank["E"]])
+columns = ["shock", "fixed rate", "flexible, fixed money", "flexible, bank moves its rate", "E in the last case"]
+regimes = pd.DataFrame(rows, columns=columns)
+regimes.set_index("shock").round(1) + 0.0
+```
+
+<!-- cell -->
+
+### Fig. 8: Which regime protects output?
+
+**Goal.** Compare the fall in output for the same shock under three rules.
+
+```{python}
+bars = regimes.drop(columns="E in the last case").melt("shock", var_name="rule", value_name="output")
+bars["shock"] = bars["shock"].str.replace(" ", "<br>")              # one word on a line, so that phones can show them
+fig = px.bar(bars, x="shock", y="output", color="rule", barmode="group",
+             color_discrete_sequence=[BLUE, "#9cc7bf", TEAL],
+             labels={"shock": "", "output": "Output, percent", "rule": ""},
+             title="A flexible rate protects output if<br>the bank moves its interest rate")
+fig.update_layout(legend=dict(orientation="h", y=-0.2))
+fig.update_xaxes(tickangle=0)
+fig
+```
+
+**Source.** The model of equations (1) to (3) and (7), with the numbers of Islandia.
+
+**What to notice.**
+
+- **Demand.** With a fixed rate, output falls by 3.2 percent. With a flexible rate the currency absorbs part of the shock, and output falls by 1.8 percent.
+- **Money demand.** The fixed rate wins against fixed money, because the bank automatically supplies the money that people want.
+- **The third rule.** A bank that moves its interest rate has zeros everywhere. The exchange rate takes the shock, and people keep their jobs.
+- **The zeros are too good.** They need a bank that sees the shock at once, and an economy without debts in foreign money. Section K.15 removes the second condition.
+
+**Your turn.** Which rule would you choose for a country whose main problem is panics in its banks? Which one for a country that exports oil?
+
+<details><summary>Hint</summary>
+
+Panics move money demand, so a fixed exchange rate or a fixed interest rate is safe, and fixed money is not. The price of oil moves demand, so a flexible rate with an active bank is best. The answer depends on the shock and not on taste.
+
+</details>
+
+```{python}
+# Your turn: try it here
+```
+
+#### A result to doubt
+
+One number in the table looks wrong. When the foreign interest rate rises by 2 points and money is fixed, output rises by 0.9 percent. The currency falls, exports grow, and the model sees no harm.
+
+Countries that borrow abroad often suffer when foreign rates rise. The model misses this because nobody in it owes foreign money. De Gregorio (2007, chapter 20) makes a similar warning. Keep the doubt in mind, since it is the door to the last crisis.
+
+<!-- cell -->
+
+### The trilemma as a result, and back to the arguments
+
+The trilemma of Chapter 20 gave a country two choices from a list of three: a fixed rate, free capital, and its own monetary policy. Here it is no longer a rule to remember. It follows from equation (4). If capital is free and people trust the peg, then $e^e = 0$ and $i = i^w + f$, so the bank has no choice.
+
+Now return to the table of arguments in Section J.9. The model confirms four rows and adds the condition to each. The other rows need the crises of Part C or evidence from outside the model.
+
+| Argument in Section J.9 | What the model says | Condition |
+|----|-----------|------|
+| Shocks to demand and exports | a fixed rate passes them to output | free capital, fixed prices |
+| Shocks to money demand | a fixed rate absorbs them | the flexible regime fixes money |
+| Shocks to foreign lending | a fixed rate turns them into booms and slumps | no debts in foreign money |
+| Monetary policy | lost with a fixed rate | free capital |
+
+The third row deserves a second look. When foreign lenders become optimistic, a country with a peg gets a boom. Nobody complains about a boom, and few governments save for the day when the lenders leave. Many crises in Part D began with exactly this row.
+
+::: {.mo-takeaway}
+With free capital, a fixed rate gives power to fiscal policy and a flexible rate gives power to monetary policy. The best regime depends on the shocks that a country expects.
+:::
+
+<!-- cell -->
+
+## What people expect
+
+Exchange rates move much more than the economy behind them. Dornbusch (1976) explained why with the same model and one better assumption about expectations. The idea is called **overshooting**, and it needs only two lines of algebra.
+
+#### Assumptions
+
+1. **Output is at its normal level**, so $\tilde{Y} = 0$. We look only at money and the exchange rate.
+2. **Prices stay fixed for $n$ years**, and then they rise by the same percentage as money.
+3. **People understand this.** They know that in the end $E$ will be $m$ percent lower, as purchasing power parity says in Chapter 20.
+
+#### Solving the model
+
+**Step 1: the interest rate falls.** With more money and unchanged output, equation (2) gives $i = -m/\bar{\psi}$. The home rate is now below the foreign rate.
+
+**Step 2: the currency must be expected to gain.** Nobody would hold bonds that pay less, unless the currency gains value during these years. Equation (4) says how much: $e^e = m/\bar{\psi}$ percent in each year.
+
+**Step 3: it must first fall too far.** The currency ends $m$ percent lower, and on the way it gains $n\,m/\bar{\psi}$. It can only do both if it starts from a much lower point.
+
+::: {.callout-important .mo-key title="Key result: overshooting"}
+$$e_{today} = -\,m\left(1 + \frac{n}{\bar{\psi}}\right) \tag{8}$$
+
+The currency falls on the first day by more than it will fall in the end. The excess is larger when prices are slow and when people hardly react to the interest rate.
+
+**Islandia in numbers.** Money rises by 4 percent, with $n = 3$ and $\bar{\psi} = 2$. The dollar falls by 10 percent at once. It then gains 2 percent in each of three years, and it ends 4 percent lower.
+:::
+
+::: {.callout-tip .mo-inwords title="In words: a ball on the stairs"}
+The price of bread changes slowly, and the price of a currency changes in a second. When money grows, both should move by the same amount. The slow one does not move, so the fast one moves twice. Later the slow one catches up and the fast one comes back.
+:::
+
+<!-- cell -->
+
+### Fig. 9: The exchange rate overshoots
+
+**Goal.** Follow the exchange rate from the day of the announcement to the new normal.
+
+```{python}
+def overshoot(m=4.0, n=3, psi=2.0):
+    """Equation (8): the change of E on the first day, when money rises by m percent."""
+    return -m * (1 + n / psi)
+
+
+def overshoot_figure(m=4.0, n=3):
+    """Fig. 9: E before the news, on the day of the news, and until prices have adjusted."""
+    first_day = overshoot(m, n)
+    fig = go.Figure()
+    fig.add_scatter(x=[-1, 0, 0, n, 6], y=[0, 0, first_day, -m, -m], mode="lines", name="exchange rate E",
+                    line=dict(color=BLUE, width=3))
+    fig.add_scatter(x=[-1, n, n, 6], y=[0, 0, m, m], mode="lines", name="prices at home",
+                    line=dict(color=TEAL, width=3))
+    fig.add_hline(y=-m, line=dict(color=GRAY, dash="dot"))
+    fig.update_layout(
+        title=f"E falls by {-first_day:.0f} percent at once,<br>and by {m:.0f} percent in the end",
+        xaxis=dict(title="Years after the news", range=[-1, 6]),
+        yaxis=dict(title="Change, percent", range=[-28, 10]),
+        legend=dict(orientation="h", y=-0.2))
+    return fig
+
+
+overshoot_figure()
+```
+
+```{python}
+#| kind: widget
+interact(
+    overshoot_figure,
+    m=FloatSlider(value=4.0, min=0, max=8, step=1, description="money, percent", style=WIDE),
+    n=IntSlider(value=3, min=1, max=5, description="years of fixed prices", style=WIDE),
+);
+```
+
+```{python}
+#| kind: website
+# @title Website version: a slider for the years in which prices are fixed
+fig = slider_figure(overshoot_figure, "n", [1, 2, 3, 4, 5], start=3, label="years of fixed prices")
+fig.update_layout(legend=dict(orientation="h", y=1.0, yanchor="bottom"), title_y=0.9, margin=dict(t=140))
+fig
+```
+
+**Source.** Equation (8) with the numbers of Islandia. The idea is from Dornbusch (1976), who used a gradual change of prices.
+
+**What to notice.**
+
+- The slow price does nothing for three years, and the fast price does too much on the first day.
+- If prices adjusted at once, there would be no overshooting. The noise in the exchange rate comes from the calm in the shops.
+- A large fall on one day does not prove that the market is wrong. It may be the only path that is consistent with the future.
+
+**Your turn.** How much does the currency fall on the first day if people react twice as strongly to the interest rate, with $\bar{\psi} = 4$?
+
+<details><summary>Hint</summary>
+
+Equation (8) gives $-4(1 + 3/4) = -7$ percent. A small change in the interest rate is now enough to clear the money market, so the currency needs a smaller return trip. Check with `overshoot(psi=4)`.
+
+</details>
+
+```{python}
+# Your turn: try it here
+```
+
+#### Trade that reacts slowly
+
+We assumed that exporters react to the currency within the year. In practice, contracts are signed months ahead, and ships need time. In the first months after a depreciation the country pays more for the same imports, so its trade balance can even become worse. It improves later, when buyers have changed their orders. Plotted over time the trade balance looks like the letter J.
+
+Two short exercises show why this is important. First, set `B_E = 0` in your head and look at equation (1): a depreciation then does nothing for output. Second, look at equation (6): with fixed money and perfect mobility output still rises, so $E$ would have to fall without limit. The slower the trade, the wilder the currency.
+
+::: {.callout-note .mo-check title="Check your understanding"}
+**1.** Why does the currency gain value after the first day, although money has increased?
+
+<details><summary>Answer</summary>
+
+The home interest rate is lower than abroad for some years. Investors accept this only if the currency gains value in the same years. The gain is possible because the currency fell too far on the first day.
+
+</details>
+
+**2.** A central bank wants less volatility in the exchange rate. Can it get it by making prices more rigid?
+
+<details><summary>Answer</summary>
+
+No, the opposite is true. In equation (8) a larger $n$ means a larger fall on the first day. More flexible prices would reduce the overshooting.
+
+</details>
+:::
+<!-- cell -->
+
+## One model, four changes
+
+**Part C. Four crises.**
+
+The model of Part B has no crises. A fixed rate lasts forever, lenders always lend, and nobody owes foreign money. Real economies differ from this picture in four ways, and each difference opens a door to a different crisis.
+
+We keep the three equations and change one part at a time. This has a practical advantage. When you meet a new crisis in the news, you can ask which part of the model has broken.
+
+| Crisis | Change in the model | What breaks | Warning sign |
+|---|----|----|----|
+| **1. Reserves run out** | central bank credit grows without end | the stock of reserves | a deficit paid by the central bank |
+| **2. Defend or quit** | people expect a devaluation, $e^e < 0$ in (4) | the will to defend the rate | a deep recession |
+| **3. Lending stops** | foreign loans end, new term in (3) | the supply of loans | short debt above reserves |
+| **4. Debts in foreign money** | a fall in $E$ raises debts, new term in (1) | firms and banks | loans in dollars, income at home |
+
+The literature often speaks of generations of models, because the ideas came one after another. Krugman (1979) wrote the first and Obstfeld (1986, 1996) the second. Calvo (1998) and Krugman (1999) stand behind the last two. The order is one of publication and not of importance. A real crisis can start in one row and end in another.
+
+<!-- cell -->
+
+## Reserves run out
+
+Reserves often fall slowly for years, and then the peg collapses in a single day. If everybody can see the reserves fall, why does the end come so suddenly? Krugman (1979) found the answer, and it needs nothing irrational.
+
+#### Assumptions
+
+1. **The central bank pays part of the budget.** Its domestic credit $DC$ grows at the rate $g_{DC}$ every year.
+2. **Output does not change**, so people want a constant quantity of money while the peg lasts.
+3. **When the reserves are gone, the currency floats.** Money is then equal to credit, and it grows at $g_{DC}$. By the quantity theory of Chapter 8, prices grow at the same rate, and $E$ falls at that rate.
+4. **People understand the first three points.**
+
+#### Solving the model
+
+**Step 1: the slow drain.** Equation (7) of Appendix J says that $M = DC + FX/E$. With constant $M$, each new dollar of credit pushes out a dollar of reserves. If nothing else happened, the reserves would last until credit equals money.
+
+**Step 2: what changes on the day of the float.** Before the float the expected change in $E$ is zero. After it, people expect a loss of $g_{DC}$ percent a year. By equation (4) the interest rate jumps by $g_{DC}$, and by equation (2) people want $\bar{\psi}\,g_{DC}$ percent less money.
+
+**Step 3: they all sell on the same day.** People do not need that extra money, and they bring it to the bank for euros. The bank must have enough reserves for this last sale. So the peg ends when the reserves are equal to the money that people are about to return, and not when they are zero.
+
+**Step 4: the date.** At that moment credit equals the money that people will still want, $DC_T = M e^{-\bar{\psi} g_{DC}}$. Credit grows from $DC_0$ at the rate $g_{DC}$. Take logarithms and solve for $T$.
+
+::: {.callout-important .mo-key title="Key result: the date of the attack"}
+$$T = \frac{1}{g_{DC}}\,\ln\!\left(\frac{M}{DC_0}\right) - \bar{\psi} \tag{9}$$
+
+The first term is the time that reserves would last without an attack. The attack comes $\bar{\psi}$ years earlier.
+
+**Islandia in numbers.** Money is 100, credit is 40, and it grows by 15 percent a year. The reserves of 60 would last $\ln(2.5)/0.15 = 6.1$ years. The attack comes after 4.1 years, and it takes the last 26 units in one day.
+:::
+
+#### The shadow exchange rate
+
+There is a second way to find the date, and it explains the timing better. Ask every day what the exchange rate would be if the peg ended now. This imaginary value is the **shadow exchange rate** $\tilde{E}$.
+
+If the peg ended, money would fall to $DC$, and people would want $\bar{\psi}\,g_{DC}$ percent less of it. Prices and the exchange rate would adjust to both. In logarithms,
+
+$$\ln \tilde{E} = \ln \bar{E} - \left[\ln\!\left(\frac{DC}{M}\right) + \bar{\psi}\,g_{DC}\right]. \tag{10}$$
+
+At first credit is small, and the shadow rate is above the peg. A speculator who attacks would lose, because the currency would gain value. Each year credit grows and the shadow rate falls. When it touches the peg, an attack costs nothing.
+One day later it would bring a sure profit, so everybody wants to be first. The race makes the attack happen exactly when the two rates are equal.
+
+::: {.callout-tip .mo-inwords title="In words: the last boat"}
+An island will be flooded in six years, and everybody knows the date. The ferry can carry a quarter of the people on its last trip. Nobody waits for the sixth year. When exactly one full boat of people is left, they all run to the harbor on the same morning.
+:::
+
+<!-- cell -->
+
+### Fig. 10: The attack comes before the reserves are gone
+
+**Goal.** Find the day on which reserves jump to zero, and see that the exchange rate does not jump.
+
+```{python}
+def attack_date(credit_growth, credit=40.0, psi=2.0, money=100.0):
+    """Equation (9): the date of the attack, and the date at which reserves would end without it."""
+    without_attack = np.log(money / credit) / credit_growth
+    return max(without_attack - psi, 0.0), without_attack
+
+
+def shadow_rate(t, credit_growth, credit=40.0, psi=2.0, money=100.0):
+    """Equation (10): the exchange rate if the peg ended at time t. The peg is 100."""
+    log_credit = np.log(credit / money) + credit_growth * t
+    return 100 * np.exp(-(log_credit + psi * credit_growth))
+
+
+for growth in (0.10, 0.15, 0.25):
+    attack, slow_end = attack_date(growth)
+    lost = 100 - 40 * np.exp(growth * attack)
+    print(f"credit +{growth:.0%}: attack after {attack:.1f} years instead of {slow_end:.1f}; "
+          f"{lost:.0f} leave in a day")
+```
+
+```{python}
+#| kind: drawing
+# @title Drawing code: Fig. 10, reserves on the left, the two exchange rates on the right
+def attack_figure(credit_growth=0.15, credit=40.0, psi=2.0):
+    """Fig. 10: the drain of reserves and the shadow exchange rate."""
+    attack, slow_end = attack_date(credit_growth, credit, psi)
+    fig = make_subplots(cols=2, rows=1, horizontal_spacing=0.14, subplot_titles=("Reserves", "Exchange rate"))
+    # Left panel: reserves with the attack (solid) and without it (dashed)
+    t1, t2 = np.linspace(0, attack, 60), np.linspace(attack, slow_end, 40)
+    fig.add_scatter(x=t2, y=100 - credit * np.exp(credit_growth * t2), mode="lines",
+                    line=dict(color=GRAY, dash="dash"), row=1, col=1)
+    fig.add_scatter(x=np.append(t1, [attack, 10]), y=np.append(100 - credit * np.exp(credit_growth * t1), [0, 0]),
+                    mode="lines", line=dict(color=TEAL, width=3), row=1, col=1)
+    # Right panel: the shadow rate, and the actual rate that follows the peg and then the shadow rate
+    t = np.linspace(0, 10, 200)
+    shadow = shadow_rate(t, credit_growth, credit, psi)
+    fig.add_scatter(x=t, y=shadow, mode="lines", line=dict(color=GRAY, dash="dash"), row=1, col=2)
+    fig.add_scatter(x=t, y=np.where(t < attack, 100, np.minimum(shadow, 100)), mode="lines",
+                    line=dict(color=BLUE, width=3), row=1, col=2)
+    fig.add_annotation(x=0.4, y=shadow[8], text="shadow rate", font=dict(color=GRAY), showarrow=False,
+                       xanchor="left", yshift=12, row=1, col=2)
+    for col in (1, 2):
+        fig.add_vline(x=attack, line=dict(color=RUST, dash="dot"), row=1, col=col)
+        fig.update_xaxes(title="Years", range=[0, 10], row=1, col=col)
+    fig.update_yaxes(title="Money = 100", range=[0, 80], row=1, col=1)
+    fig.update_yaxes(title="Peg = 100", range=[0, 260], row=1, col=2)
+    fig.update_layout(showlegend=False, title=f"The attack comes after {attack:.1f} years,<br>"
+                                              f"not after {slow_end:.1f}")
+    return fig
+
+
+attack_figure()
+```
+
+```{python}
+#| kind: widget
+interact(
+    attack_figure,
+    credit_growth=FloatSlider(value=0.15, min=0.05, max=0.4, step=0.05, description="credit growth", style=WIDE),
+    credit=FloatSlider(value=40.0, min=20, max=80, step=5, description="credit at the start", style=WIDE),
+    psi=FloatSlider(value=2.0, min=0, max=4, step=0.5, description="reaction of money, ψ", style=WIDE),
+);
+```
+
+```{python}
+#| kind: website
+# @title Website version: a slider for the growth of credit
+slider_figure(attack_figure, "credit_growth", [0.1, 0.15, 0.2, 0.25, 0.3], start=0.15, label="growth of credit a year")
+```
+
+**Source.** Equations (9) and (10) with the numbers of Islandia. The model follows Krugman (1979). De Gregorio (2007, chapter 20) presents a version in which credit grows by a fixed amount.
+
+**What to notice.**
+
+- Reserves fall slowly, then they jump. The exchange rate stays constant, then it slides. The sudden event is in the reserves and not in the price.
+- If the exchange rate jumped, somebody would make a sure profit on that day. The race among investors removes the jump.
+- With faster credit the attack comes much sooner. At 25 percent a year it comes after 1.7 years.
+- Set $\bar{\psi}$ to zero. The attack disappears, and the peg ends quietly on the last day. The early attack needs people who care about expected inflation.
+
+**Your turn.** The Bank of Islandia receives a loan that raises its reserves from 60 to 70, so that credit is only 30 of 100. How much time does the loan buy at a credit growth of 15 percent?
+
+<details><summary>Hint</summary>
+
+`attack_date(0.15, credit=30)` gives 6.0 years instead of 4.1. The loan buys about two years. It does not change the end, because the credit continues to grow.
+
+</details>
+
+```{python}
+# Your turn: try it here
+```
+
+#### What the model can and cannot explain
+
+The model fits a country whose central bank finances the government. It predicts a long fall in reserves, a sudden end, and inflation afterward. The remedy is in the budget. Reserves, loans, and controls only buy time.
+
+It has limits, too. The government watches the reserves fall and does nothing, which few governments would admit. Output never changes, so the model has no recession. The attack also needs a day on which everybody agrees. Obstfeld (1986) showed that in some cases the attack itself changes the policy that follows.
+Agénor, Bhandari, and Flood (1992) review many extensions. The central lesson survived all of them: a peg and a budget paid by the central bank cannot live together for long.
+
+::: {.callout-note .mo-check title="Check your understanding"}
+**1.** Newspapers blame speculators for the end of a peg. What does this model say about them?
+
+<details><summary>Answer</summary>
+
+They choose the day and not the outcome. The peg was condemned by the growth of credit. Without speculators it would have ended $\bar{\psi}$ years later.
+
+</details>
+
+**2.** The government hides the fall of its reserves. Does this help?
+
+<details><summary>Answer</summary>
+
+It can delay the attack for a while, since nobody can compute the date. It also makes the end more violent. When the truth appears, the shadow rate may already be far below the peg, and then the exchange rate jumps.
+
+</details>
+:::
+
+<!-- cell -->
+
+## Defend or quit
+
+In September 1992 the United Kingdom left the exchange rate system of Europe. The printing press was not paying for its budget, so the first model cannot explain this case. The country was in a recession, and high interest rates made it worse. In the second model a peg ends because the government decides that it is no longer worth its cost.
+
+#### Assumptions
+
+1. **People may expect a devaluation.** If they fear a loss of $\delta$ percent, then $e^e = -\delta$.
+2. **The central bank can defend the peg**, but only with the interest rate of equation (4).
+3. **The government compares two losses.** Defending costs output. Quitting costs reputation, which the government values like a fall in output of $\bar{c}$ percent.
+
+#### Solving the model
+
+**Step 1: the cost of the defense.** With $e^e = -\delta$, equation (4) gives an interest rate that is $\delta$ points higher. Put it into equation (5):
+
+$$\tilde{Y}_{defend} = \frac{\bar{a} - \bar{b}_i\,\delta}{1 + \bar{b}_y}.$$
+
+Fear alone lowers output, because it raises the interest rate. A feared devaluation of 5 percent costs $5/1.25 = 4$ percent of output. Nothing else has to happen.
+
+**Step 2: the decision.** The government quits if output would fall below $-\bar{c}$. Compare this limit with output when nobody is afraid ($\delta = 0$), and with output when everybody is.
+
+::: {.callout-important .mo-key title="Key result: three zones"}
+$$\begin{array}{ll} \text{safe:} & \bar{a} > -(1+\bar{b}_y)\,\bar{c} + \bar{b}_i\,\delta \\ \text{fragile:} & \text{in between} \\ \text{doomed:} & \bar{a} < -(1+\bar{b}_y)\,\bar{c} \end{array} \tag{11}$$
+
+In the fragile zone the government keeps the peg if people trust it, and gives it up if they do not. Both beliefs are correct after the fact.
+
+**Islandia in numbers.** With $\bar{c} = 5$ and $\delta = 5$, the peg is safe while demand is above −1.25 percent. It is doomed below −6.25. Between the two, everything depends on what people believe.
+:::
+
+**Step 3: the belief comes true.** Take demand of −3 percent. If people trust the peg, output is −2.4 percent, and the government keeps its promise. If they fear a devaluation, output is −6.4 percent. The government quits, and the fear was right.
+The same economy has two outcomes, and no number in its accounts tells you which one will come.
+
+::: {.callout-tip .mo-inwords title="In words: a crowded theater"}
+A theater has one narrow door. If nobody runs, everybody watches the play to the end. If a few people run, it is wise for the others to run too. A strong building is safe in both cases, and a building on fire is lost in both. In between, one shout decides.
+:::
+
+<!-- cell -->
+
+### Fig. 11: Safe, fragile, and doomed
+
+**Goal.** Find the zone in which beliefs decide.
+
+```{python}
+def defend(demand, fear=5.0):
+    """Output if the central bank defends the peg while people expect a loss of `fear` percent."""
+    return mundell_fleming("fixed", demand=demand, expected=-fear)["output"]
+
+
+def zone(demand, fear=5.0, cost=5.0):
+    """Equation (11): the government quits when output would fall below -cost."""
+    if defend(demand, 0.0) < -cost:
+        return "doomed"
+    if defend(demand, fear) < -cost:
+        return "fragile"
+    return "safe"
+
+
+for demand in (0, -3, -7):
+    print(f"demand {demand:+d}: output {defend(demand, 0):+.1f} with trust, {defend(demand):+.1f} with fear: {zone(demand)}")
+```
+
+```{python}
+def zones_figure(fear=5.0, cost=5.0):
+    """Fig. 11: output with and without fear, and the zones of equation (11)."""
+    grid = np.linspace(-10, 4, 141)
+    doomed_below = -(1 + B_Y) * cost
+    safe_above = doomed_below + B_I * fear
+    fig = go.Figure()
+    for left, right, color, name in ((-10, doomed_below, RUST, "doomed"), (doomed_below, safe_above, "#e3b23c", "fragile"),
+                                     (safe_above, 4, GREEN, "safe")):
+        fig.add_vrect(x0=left, x1=right, fillcolor=color, opacity=0.18, line_width=0)
+        fig.add_annotation(x=(left + right) / 2, y=4.4, text=name, showarrow=False)
+    fig.add_scatter(x=grid, y=grid / (1 + B_Y), mode="lines", name="with trust", line=dict(color=TEAL, width=3))
+    fig.add_scatter(x=grid, y=(grid - B_I * fear) / (1 + B_Y), mode="lines", name="with fear",
+                    line=dict(color=BLUE, width=3))
+    fig.add_hline(y=-cost, line=dict(color="black", dash="dot"))
+    fig.update_layout(
+        title=f"Beliefs decide when demand is between<br>{doomed_below:.2f} and {safe_above:.2f} percent",
+        xaxis=dict(title="Demand, percent", range=[-10, 4]),
+        yaxis=dict(title="Output if the bank defends, percent", range=[-13, 5]),
+        legend=dict(orientation="h", y=-0.2))
+    return fig
+
+
+zones_figure()
+```
+
+```{python}
+#| kind: widget
+interact(
+    zones_figure,
+    fear=FloatSlider(value=5.0, min=0, max=8, step=1, description="feared loss, percent", style=WIDE),
+    cost=FloatSlider(value=5.0, min=1, max=7, step=1, description="cost of quitting", style=WIDE),
+);
+```
+
+```{python}
+#| kind: website
+# @title Website version: a slider for the devaluation that people fear
+fig = slider_figure(zones_figure, "fear", [0.0, 2.0, 5.0, 8.0], start=5.0, label="feared loss, percent")
+fig.update_layout(legend=dict(x=0.99, y=0.02, xanchor="right", yanchor="bottom", orientation="v"))
+fig
+```
+
+**Source.** Equation (11) with the numbers of Islandia. The idea is from Obstfeld (1996).
+
+**What to notice.**
+
+- The dotted line is the deepest recession that the government accepts. The peg falls when output would be below it.
+- With no fear the fragile zone disappears, because only bad fundamentals can end the peg.
+- A larger feared loss makes the zone wider. A bad reputation is therefore a cause of crises and not only their result.
+
+**Your turn.** A new law makes it more costly to leave the peg, so that $\bar{c}$ rises from 5 to 7. What happens to the two limits, and what is the danger?
+
+<details><summary>Hint</summary>
+
+Both limits move left by $1.25 \times 2 = 2.5$ percent. The peg survives in more situations. If it still falls, it does so after a deeper recession. Argentina had such a law.
+
+</details>
+
+```{python}
+# Your turn: try it here
+```
+
+#### Is it only a matter of beliefs?
+
+The two models are less different than they seem. In both, the peg has a weakness before the attack: credit in the first and a recession in the second. Krugman (1996) argued that the fragile zone disappears when everybody can see that the economy is getting worse. If the peg must end one day, investors attack on the first day on which they can win.
+
+The debate matters for policy. If beliefs alone decide, a loan or a promise of help can save a peg at no cost, because the money will not be used. If the peg is doomed, the same loan only pays the investors who leave. In a real crisis nobody knows in which zone the country is, and this is the hardest judgment of all.
+
+The United Kingdom in 1992 fits the second model well. Its economy had shrunk by 1.4 percent in 1991, and high interest rates were painful. It suspended its membership on September 16, 1992 (Bank of England 1992). Output grew by 2.3 percent in the next year. For this country a weaker currency was a relief. The fourth crisis will show why other countries were less lucky.
+
+::: {.callout-note .mo-check title="Check your understanding"}
+**1.** How can you tell a crisis of the first type from one of the second type in the data?
+
+<details><summary>Answer</summary>
+
+Look at the years before the attack. In the first type, domestic credit grows and reserves fall for years. In the second, reserves may be stable until the last weeks, and the country has a recession or high unemployment.
+
+</details>
+
+**2.** Why does the interest rate rise when people expect a devaluation, although the central bank has done nothing?
+
+<details><summary>Answer</summary>
+
+By equation (4), investors ask for compensation for the loss that they expect. If the bank refuses to pay it, they sell the currency and the bank loses reserves. The bank must choose between a high rate and a loss of reserves.
+
+</details>
+:::
+<!-- cell -->
+
+## Lending stops
+
+In 1994 Mexico had a budget deficit of only about 2 percent of output. Foreigners lent the country almost 8 percent of its output in that year. One year later they lent almost nothing. Calvo (1998) called such an event a **sudden stop**. This section asks two questions. What must change when the loans end? And why do all lenders leave at the same time?
+
+#### Assumptions
+
+1. **Foreign lending falls by $s$ percent of output and does not react to the interest rate.** In equation (3), $\bar{b}_k$ becomes zero.
+2. **The central bank has no reserves to spare**, so $\Delta FX = 0$. This makes the case extreme, and we relax it at the end.
+3. **People expect the present exchange rate to last.**
+
+#### Solving the model
+
+**Step 1: the arithmetic of a stop.** Before the stop, foreigners paid for a trade deficit of $s$. Now nobody pays, so net exports must rise by the same amount. Equation (3) leaves only two ways to do it.
+
+::: {.callout-important .mo-key title="Key result: two ways to close the gap"}
+$$-\bar{b}_e\,e - \bar{b}_y\,\tilde{Y} = s \tag{12}$$
+
+Either the currency loses value, or output falls until people can no longer afford imports.
+
+**Islandia in numbers.** Lending of 3 percent of output ends. The currency alone would close the gap with a fall of 9 percent. Output alone would close it with a fall of 12 percent.
+:::
+
+**Step 2: with a fixed rate, output does all the work.** Set $e = 0$ in equation (12):
+
+$$\tilde{Y} = -\frac{s}{\bar{b}_y}. \tag{13}$$
+
+A stop of 3 percent becomes a slump of 12 percent. To reach it, the interest rate must rise by 15 points, because investment has to fall enough to cut imports. The import share is small, so an enormous amount of spending must disappear.
+
+**Step 3: with a flexible rate, the currency does the work.** The dollar loses about 10 percent and net exports rise. In this version of the model output even rises a little, because exporters find new buyers.
+
+::: {.callout-tip .mo-inwords title="In words: a family without a credit card"}
+A family spends more than it earns and pays the difference with a credit card. One morning the card is refused. The family can earn more or buy less, and it must do it today. A country in the same position can sell more abroad, which needs a cheaper currency. Or it can buy less, which needs a recession.
+:::
+
+<!-- cell -->
+
+### Fig. 12: The same stop under three rules
+
+**Goal.** Compare how much output and the currency move when lending ends.
+
+```{python}
+def stop_table(stop=3.0):
+    """Output, the interest rate and E after a sudden stop, for three rules of the central bank."""
+    rules = {"fixed rate": mundell_fleming("fixed", stop=stop, mobility=0),
+             "flexible, fixed money": mundell_fleming("flexible", stop=stop, mobility=0),
+             "flexible, bank keeps its rate": mundell_fleming("flexible", stop=stop, mobility=0, bank_rate=0.0)}
+    return pd.DataFrame(rules).T.round(2) + 0.0
+
+
+stop_table()
+```
+
+```{python}
+def stop_figure(stop=3.0):
+    """Fig. 12: output and the exchange rate after foreign lending has ended."""
+    table = stop_table(stop)
+    names = ["fixed<br>rate", "flexible,<br>fixed<br>money", "flexible,<br>bank keeps<br>its rate"]
+    fig = go.Figure()
+    fig.add_bar(x=names, y=table["output"], name="output", marker_color=BLUE)
+    fig.add_bar(x=names, y=table["E"], name="exchange rate E", marker_color=RUST)
+    fig.update_layout(
+        title=f"A stop of {stop:.0f} percent of output costs<br>{-table['output'].iloc[0]:.0f} percent with a fixed rate",
+        yaxis=dict(title="Change, percent", range=[-22, 8]), xaxis=dict(tickangle=0), legend=dict(x=0.99, y=0.02, xanchor="right"))
+    return fig
+
+
+stop_figure()
+```
+
+```{python}
+#| kind: widget
+interact(stop_figure, stop=FloatSlider(value=3.0, min=0, max=5, step=1, description="stop, percent of output",
+                                       style=WIDE));
+```
+
+```{python}
+#| kind: website
+# @title Website version: a slider for the size of the stop
+slider_figure(stop_figure, "stop", [1.0, 2.0, 3.0, 4.0, 5.0], start=3.0, label="stop, percent of output")
+```
+
+**Source.** Equation (12) and the model of equations (1) and (2), with the numbers of Islandia.
+
+**What to notice.**
+
+- With a fixed rate the whole gap is closed by a recession. The regime that promised stability gives the largest fall in output.
+- With a flexible rate the whole gap is closed by the price of the currency.
+- The two flexible cases differ little. After a stop, the regime is more important than the rule for money.
+
+**Your turn.** The country has reserves equal to 2 percent of output and uses all of them in the first year. How large is the fall in output with a fixed rate if the stop is 3 percent?
+
+<details><summary>Hint</summary>
+
+Reserves pay for 2 percent, so only 1 percent must be closed. Equation (13) gives a fall of $1/0.25 = 4$ percent instead of 12. Reserves buy one year of calm, and next year the same problem returns.
+
+</details>
+
+```{python}
+# Your turn: try it here
+```
+
+<!-- cell -->
+
+### Why closed economies need larger falls
+
+The currency has to close a gap in trade. If a country trades little, each percent of depreciation moves little trade, and the currency must fall further. Calvo, Izquierdo, and Talvi (2003) turned this idea into a formula and applied it to Latin America after 1998.
+
+They look at traded goods only. Let $\omega$ be the share of its use of traded goods that a country can pay with its own income. The share $1 - \omega$ is paid by foreigners, and it disappears with the stop. If demand for traded goods reacts to their price with the strength 0.4, then the relative price of traded goods must rise by $x = (1 - \omega)/0.4$.
+In the direction of this book, the real exchange rate must fall, and equation (6) of Appendix J converts one into the other.
+
+::: {.callout-important .mo-key title="Key result: the real depreciation that a stop requires"}
+$$\begin{aligned} \text{fall in } RER &= \frac{x}{1 + x} \\[4pt] x &= \frac{1 - \omega}{0.4} \end{aligned} \tag{14}$$
+
+A country that pays for few of its own traded goods needs a larger real depreciation.
+
+**Argentina in numbers.** With $\omega = 0.66$, $x = 0.85$ and the real exchange rate must fall by 46 percent. Chile, with $\omega = 0.81$, needs 32 percent.
+:::
+
+<!-- cell -->
+
+### Fig. 13: Five countries of Latin America after 1998
+
+**Goal.** Rebuild a table of a famous paper with one line of code.
+
+```{python}
+# Calvo, Izquierdo and Talvi (2003): omega, and the fall in the real exchange rate that they publish, percent
+countries = pd.DataFrame(
+    {"country": ["Argentina", "Brazil", "Chile", "Colombia", "Ecuador"],
+     "omega": [0.66, 0.56, 0.81, 0.70, 0.66],
+     "published": [46.2, 52.5, 32.4, 43.0, 46.1]})
+
+
+def required_fall(omega, strength=0.4):
+    """Equation (14): the fall in the real exchange rate that closes the gap, percent."""
+    x = (1 - omega) / strength
+    return 100 * x / (1 + x)
+
+
+countries["equation (14)"] = required_fall(countries["omega"]).round(1)
+countries
+```
+
+```{python}
+line = pd.DataFrame({"omega": np.linspace(0.4, 1, 61)})
+line["fall"] = required_fall(line["omega"])
+fig = px.line(line, x="omega", y="fall",
+              labels={"omega": "Share of traded goods paid with own income, ω", "fall": "Required fall in RER, percent"},
+              title="Countries that pay for less<br>need a larger depreciation")
+fig.add_scatter(x=countries["omega"], y=countries["published"], mode="markers", marker=dict(color=RUST, size=11),
+                showlegend=False, hovertext=countries["country"])
+labels = {"Argentina": ("right", -8, -10), "Ecuador": ("left", 8, 10), "Brazil": ("left", 8, 10),
+          "Chile": ("left", 8, 10), "Colombia": ("left", 8, 10)}
+for name, omega, fall in zip(countries["country"], countries["omega"], countries["published"]):
+    side, dx, dy = labels[name]
+    fig.add_annotation(x=omega, y=fall, text=name, showarrow=False, xanchor=side, xshift=dx, yshift=dy)
+fig
+```
+
+**Source.** Equation (14). The points are the published values of [Calvo, Izquierdo, and Talvi (2003)](https://doi.org/10.3386/w9828).
+
+**What to notice.**
+
+- The formula gives the published numbers with an error of at most 0.3 points, which comes from the rounding of $\omega$.
+- Chile was the most open of the five, and it needed the smallest change.
+- The relation is strong. A country with $\omega = 0.56$ needs a fall of more than one half.
+
+**Your turn.** Suppose that Argentina had been as open as Chile. How much smaller would the required fall have been?
+
+<details><summary>Hint</summary>
+
+`required_fall(0.81)` gives 32.2 instead of 45.9 percent, so about 14 points less. In the price of foreign money the difference is larger: a rise of 48 percent instead of 85 percent.
+
+</details>
+
+```{python}
+# Your turn: try it here
+```
+
+<!-- cell -->
+
+### Why do all lenders leave at once?
+
+We have treated the stop as an accident. Often it is a choice, made by many lenders who watch each other. Section J.5 showed that a country with short-term debt above its reserves needs their confidence. A small game shows what this means.
+
+Many banks have each lent one dollar that falls due today. Each bank decides alone whether to renew the loan. If the country survives, a renewed loan pays 1.06 next year. If the country fails, a bank that renewed recovers only 0.10. Let the **cover** be the foreign money that the country can pay today, for each dollar of short-term debt.
+
+| | Everybody else renews | Everybody else leaves |
+|---|---|---|
+| **You renew** | 1.06 | 0.10 if cover is below 1, and 1.06 if not |
+| **You leave** | 1.00 | the cover, at most 1.00 |
+
+Read the first column. If the others renew, you earn more by renewing, so nobody wants to leave. This is always one possible outcome. Now read the second column with a cover of 0.5. If the others leave, you get 0.50 by leaving and 0.10 by staying. You leave, and so does everybody. This is a second possible outcome.
+
+::: {.callout-important .mo-key title="Key result: when a run is possible"}
+Two outcomes are possible if the cover is between these limits:
+
+$$0.10 < \frac{FX + CA}{STD} < 1 \tag{15}$$
+
+If the country can pay all its short-term debt, a run cannot start. If it cannot, calm and panic are both possible, and nothing in the accounts decides between them.
+
+**East Asia in numbers.** At the end of 1996, reserves covered 47 percent of the short-term bank debt of South Korea and 59 percent of that of Thailand. In Malaysia they covered all of it twice.
+:::
+
+This is the logic of a bank run (Diamond and Dybvig 1983), and Chang and Velasco (2001) applied it to countries. It also shows a cheap protection. A country can hold more reserves, borrow for longer periods, or arrange a credit line. If the cover is above one, the protection is never used.
+
+::: {.callout-note .mo-check title="Check your understanding"}
+**1.** Why is "lenders are nervous" not a complete explanation of a sudden stop?
+
+<details><summary>Answer</summary>
+
+Lenders are sometimes nervous about every country. A run succeeds only where the cover is below one. The debt structure decides who is vulnerable, and nervous lenders decide the date.
+
+</details>
+
+**2.** In this section a flexible rate raises output after a stop. Do you believe it?
+
+<details><summary>Answer</summary>
+
+You should doubt it. Chari, Kehoe, and McGrattan (2005) find the same result in a modern model: a sudden stop alone does not lower output. Since real stops come with deep recessions, something is missing. The next section adds it.
+
+</details>
+:::
+
+<!-- cell -->
+
+## Debts in foreign money
+
+A weaker currency should help a country that needs exports. In 1997 and 1998 the currencies of Thailand, South Korea, and Indonesia lost a third or more of their value, and all three economies shrank. The missing part of the model is on the balance sheets of firms.
+
+#### Assumptions
+
+1. **Firms and banks owe foreign money** equal to $d$, as a share of GDP. Their income is in home money.
+2. **A fall in $E$ makes these debts larger.** If $E$ falls by $-e$ percent, the debt grows by about $-d\,e$ percent of GDP. Spending falls by $\bar{\beta}$ for each percent of loss.
+3. **Large losses frighten lenders.** Losses up to $\bar{h}$ are absorbed. Beyond that, the premium rises by $\bar{\varphi}$ for each percent, up to a maximum $\bar{f}$. The idea is that of the financial friction in Chapter 14.
+4. **The central bank sets the interest rate**, and people expect $E$ to return, as in equation (7).
+
+The last assumption needs a comment. With fixed money and perfect mobility, equation (6) says that money alone decides output. Debts could not matter there, whatever their size. A central bank that sets its interest rate lets every other shock reach output, and debts are one of them.
+
+#### Solving the model
+
+**Step 1: two effects of a depreciation.** Equation (1) had one effect of $e$ on demand: exports. Now there is a second one, the losses on debt. They have opposite signs, so we can join them:
+
+::: {.callout-important .mo-key title="Key result: output when firms owe foreign money"}
+$$\tilde{Y} = \frac{-\bar{b}_i\,(i + f) - (\bar{b}_e - \bar{\beta}\,d)\,e}{1 + \bar{b}_y} \tag{16}$$
+
+A fall in $E$ raises output only if the gain of exporters is larger than the loss of debtors:
+
+$$d < d^* = \frac{\bar{b}_e}{\bar{\beta}}. \tag{17}$$
+
+**Islandia in numbers.** With $\bar{b}_e = 1/3$ and $\bar{\beta} = 0.75$, the critical debt is $0.333/0.75 = 44$ percent of GDP. Below it a weaker dollar helps, and above it a weaker dollar hurts.
+:::
+
+**Step 2: the premium.** Firms with losses are bad borrowers, so lenders ask for more:
+
+$$f = \bar{\varphi}\,\max(0,\; -d\,e - \bar{h}) \leq \bar{f} \tag{18}$$
+
+**Step 3: the circle closes.** A higher premium lowers $E$ through equation (7). A lower $E$ means larger losses, and larger losses mean a higher premium. The shock feeds itself. If the debt is small, each round is weaker than the one before, and the process ends soon. If the debt is large, it ends only when the premium reaches its maximum.
+
+::: {.callout-tip .mo-inwords title="In words: the boat builder with a loan in euros"}
+Harbor Boatworks borrowed one million euros. When the dollar falls, its boats are cheaper abroad, and it sells more. On the same day its loan becomes larger in dollars. If the loan is small, the firm celebrates. If the loan is large, it dismisses workers, although its order book is full.
+:::
+
+<!-- cell -->
+
+### Fig. 14: When fear feeds itself
+
+**Goal.** Find all the exchange rates that are consistent with the fear that they create.
+
+Look for a value of $e$ that reproduces itself. Start from a fall in $E$, compute the losses and the premium, and ask which fall this premium causes. If the answer is the fall that we started from, it is an equilibrium. The function `outcomes` does this for many values and keeps the ones that fit.
+
+```{python}
+BETA, PHI = 0.75, 0.75       # spending lost, and points of premium, for each percent of GDP of losses
+CUSHION, F_MAX = 3.0, 8.0    # losses that nobody notices, and the highest premium
+
+
+def premium(e, debt):
+    """Equation (18): the premium when E changes by e percent. debt is a share of GDP."""
+    return np.clip(PHI * (-debt * e - CUSHION), 0, F_MAX)
+
+
+def outcomes(shock=2.0, debt=0.6, rate=0.0):
+    """All equilibria after an outside shock that lowers E by `shock` percent, with the bank rate at `rate`."""
+    e = np.arange(-80.003, 40, 0.01)                              # candidate changes of E
+    gap = N_YEARS * (rate - premium(e, debt)) - shock - e         # equation (7) minus the candidate
+    found = np.flatnonzero(np.sign(gap[:-1]) != np.sign(gap[1:]))
+    table = pd.DataFrame({"E": e[found], "premium": premium(e[found], debt)})
+    losses = (B_E - BETA * debt) * table["E"]
+    table["output"] = (-B_I * (rate + table["premium"]) - losses) / (1 + B_Y)      # equation (16)
+    return table.iloc[::-1].reset_index(drop=True).round(1) + 0.0
+
+
+print(outcomes(shock=2, debt=0.2))
+print(outcomes(shock=2, debt=0.6))
+```
+
+```{python}
+def feedback_figure(debt=0.6, shock=2.0, rate=0.0):
+    """Fig. 14: the fall in E that people see, and the fall that their fear produces."""
+    fall = np.linspace(0, 40, 401)
+    produced = shock + N_YEARS * (premium(-fall, debt) - rate)
+    found = outcomes(shock, debt, rate)
+    found = found[found["E"] <= 0]
+    fig = go.Figure()
+    fig.add_scatter(x=fall, y=fall, mode="lines", name="both are equal", line=dict(color=GRAY, dash="dash"))
+    fig.add_scatter(x=fall, y=produced, mode="lines", name="fall that fear produces", line=dict(color=RUST, width=3))
+    fig.add_scatter(x=-found["E"], y=-found["E"], mode="markers", name="equilibrium",
+                    marker=dict(color="black", size=12))
+    word = "outcome" if len(found) == 1 else "outcomes"
+    fig.update_layout(
+        title=f"Debt of {debt:.0%} of GDP, shock of {shock:.0f} percent:<br>{len(found)} possible {word}",
+        xaxis=dict(title="Fall in E that people see, percent", range=[0, 40]),
+        yaxis=dict(title="Fall in E that follows, percent", range=[-5, 40]),
+        legend=dict(x=0.01, y=0.99))
+    return fig
+
+
+feedback_figure()
+```
+
+```{python}
+#| kind: widget
+interact(
+    feedback_figure,
+    debt=FloatSlider(value=0.6, min=0, max=0.8, step=0.1, description="debt, share of GDP", style=WIDE),
+    shock=FloatSlider(value=2.0, min=0, max=20, step=1, description="shock, percent", style=WIDE),
+    rate=FloatSlider(value=0.0, min=0, max=3, step=0.5, description="bank rate, points", style=WIDE),
+);
+```
+
+```{python}
+#| kind: website
+# @title Website version: a slider for the debt in foreign money
+slider_figure(feedback_figure, "debt", [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8], start=0.6, label="debt, share of GDP")
+```
+
+**Source.** Equations (7), (16), and (18) with the numbers of Islandia. The parameters show how the mechanism works, and they do not describe a real country. Krugman (1999) and Aghion, Bacchetta, and Banerjee (2000) study the same circle with firms that invest.
+
+**What to notice.**
+
+- With debt of 60 percent of GDP and a small shock, there are three outcomes. In the calm one $E$ falls by 2 percent and output by 0.2. In the crisis $E$ falls by 26 percent and output by 8.8.
+- The outcome in the middle is a border and not a resting point. If the fall is a little larger than 13.6 percent, fear pushes the economy to the crisis.
+- With debt of 20 percent the red line stays below the dashed one after the first crossing. No panic is possible.
+
+**Your turn.** Keep the debt at 60 percent and raise the bank rate step by step. At which rate does the crisis disappear, and what does it cost?
+
+<details><summary>Hint</summary>
+
+At a rate of 1.5 points only one outcome is left, and output is about 1 percent below normal. This is the case for a strong defense: a small and certain loss removes a large and possible one. Try `outcomes(2, 0.6, rate=1.5)`.
+
+</details>
+
+```{python}
+# Your turn: try it here
+```
+
+<!-- cell -->
+
+### Fig. 15: The same shock, two countries
+
+**Goal.** See how a depreciation changes from a medicine into a poison as debt grows.
+
+```{python}
+rows = []
+for shock in (2, 10, 20):
+    for debt in np.arange(0, 0.81, 0.02):
+        worst = outcomes(shock, debt).iloc[-1]                # the last row has the largest fall in E
+        rows.append([f"shock of {shock} percent", 100 * debt, worst["output"], worst["E"]])
+debts = pd.DataFrame(rows, columns=["shock", "debt", "output", "E"])
+
+fig = px.line(debts, x="debt", y="output", color="shock", hover_data=["E"],
+              color_discrete_sequence=[GREEN, TEAL, BLUE],
+              labels={"debt": "Debt in foreign money, percent of GDP", "output": "Output in the worst outcome, percent",
+                      "shock": ""},
+              title="With little debt a weaker currency helps;<br>with much debt it hurts")
+fig.add_hline(y=0, line=dict(color="black", width=1))
+fig.update_layout(legend=dict(orientation="h", y=-0.2))
+fig
+```
+
+**Source.** The model of Fig. 14. When several outcomes are possible, the line shows the worst one.
+
+**What to notice.**
+
+- Without debt, a shock of 20 percent raises output by more than 5 percent. The classical model is right for that country.
+- With debt of 60 percent of GDP, the same shock lowers output by 10.5 percent.
+- Follow the green line for the small shock. It is flat for a long time and then falls from a cliff near 53 percent of GDP. Below the cliff the country looks healthy, and nothing in its growth warns of the danger.
+
+**Your turn.** A country has debt of 60 percent of GDP and a shock of 20 percent has arrived. Should the central bank raise its rate by 2 points? Compare it with a rise of 8 points.
+
+<details><summary>Hint</summary>
+
+`outcomes(20, 0.6, rate=2)` gives −11.6, which is worse than −10.5 with no change. A rise of 8 points gives −6.0. A weak defense only adds pain, and a very strong one can stop the circle. Few central banks can hold such a rate for long.
+
+</details>
+
+```{python}
+# Your turn: try it here
+```
+
+Two technical notes help you to read these numbers. The changes in $E$ are logarithms, so the fall of 44 in the worst case is an ordinary fall of 36 percent. The critical debt of equation (17) is not the cliff of the figure. The first is always 44 percent of GDP here, and it depends on exports. The second depends on how strongly fear reacts and on the size of the shock, so a larger shock moves it to the left.
+
+#### Does this reverse the case for a flexible rate?
+
+Not by itself. Céspedes, Chang, and Velasco (2003) added debts in foreign money to the same three curves. They also find that a depreciation is contractionary only when these debts are large. In another paper they conclude that a flexible rate still absorbs foreign shocks better than a fixed one (Céspedes, Chang, and Velasco 2004).
+With a fixed rate, the same premium hits output through the interest rate, and no exporter gains.
+
+Frankel (2005) is less optimistic. He looks at currency crashes in developing countries and at the recessions that follow. He names the balance sheet effect as the main reason. The two views agree on one point. The time to act is before the crisis, by keeping debts in foreign money small.
+
+::: {.mo-takeaway}
+The same fall in the currency cures a country with little foreign debt and harms a country with much of it. Look at the balance sheet before you judge the exchange rate.
+:::
+
+::: {.callout-note .mo-check title="Check your understanding"}
+**1.** A firm owes dollars and also sells its product for dollars. Is it part of $d$?
+
+<details><summary>Answer</summary>
+
+No. Its income rises together with its debt when the home currency falls, so it has no loss. The dangerous debt belongs to firms with income in home money, such as builders, shops, and electric companies.
+
+</details>
+
+**2.** Why did a long and stable peg make this crisis more likely?
+
+<details><summary>Answer</summary>
+
+While the peg lasts, a loan in dollars looks cheap and safe, because the dollar rate is lower and the exchange rate does not move. Firms borrow in dollars and buy no insurance. The debt $d$ grows exactly in the years of calm.
+
+</details>
+:::
+<!-- cell -->
+
+## Latin America in 1982
+
+**Part D. Five cases.**
+
+The rest of the appendix reads real crises with the four models. The method is always the same. We look at the data before the crisis and ask which part of the model was weak. Then we look at what happened after it, and we check whether the model predicted the right signs.
+
+One figure serves all the cases. It shows the current account, the reserves, the growth of output, and the value of the currency $E$. The vertical line marks the crisis.
+
+```{python}
+crises = pd.read_csv(DATA_URL + "crises.csv")                 # nine countries, 1979 to 2025
+short_debt = pd.read_csv(DATA_URL + "short_term_debt.csv")    # percent of reserves, the year before a crisis
+
+print(crises.groupby("country")["year"].agg(["min", "max", "count"]))
+crises[(crises["country"] == "Mexico") & crises["year"].between(1980, 1984)]
+```
+
+```{python}
+#| kind: drawing
+# @title Drawing code: the figure of the cases
+CASES = {"Mexico 1982": ("Mexico", 1979, 1987, 1982), "Chile 1982": ("Chile", 1979, 1987, 1982),
+         "Mexico 1994": ("Mexico", 1990, 1998, 1994), "Thailand 1997": ("Thailand", 1993, 2001, 1997),
+         "South Korea 1997": ("South Korea", 1993, 2001, 1997), "Indonesia 1997": ("Indonesia", 1993, 2001, 1997),
+         "Malaysia 1997": ("Malaysia", 1993, 2001, 1997), "Philippines 1997": ("Philippines", 1993, 2001, 1997),
+         "Argentina 2001": ("Argentina", 1992, 2006, 2001), "Bolivia 2026": ("Bolivia", 2011, 2026, 2026)}
+
+
+def case_figure(case="Mexico 1982"):
+    """Four panels around a crisis: current account, reserves, growth, and the value of the currency."""
+    country, first, last, crisis = CASES[case]
+    d = crises[(crises["country"] == country) & crises["year"].between(first, last)].copy()
+    base = d.loc[d["year"] == crisis - 1, "per_usd"].iloc[0]
+    d["value"] = 100 * base / d["per_usd"]                     # E, with the year before the crisis at 100
+    panels = [("ca_gdp", "Current account,<br>percent of GDP", BLUE), ("reserves_bn", "Reserves,<br>billion dollars", TEAL),
+              ("growth", "Growth of<br>output, percent", GREEN), ("value", "Value of the<br>currency, index", RUST)]
+    fig = make_subplots(rows=2, cols=2, vertical_spacing=0.22, horizontal_spacing=0.14,
+                        subplot_titles=[p[1] for p in panels])
+    for k, (column, name, color) in enumerate(panels):
+        row, col = k // 2 + 1, k % 2 + 1
+        if column == "value":
+            fig.add_scatter(x=d["year"], y=d[column], mode="lines+markers", name=name, line=dict(color=color, width=3),
+                            row=row, col=col)
+        else:
+            fig.add_bar(x=d["year"], y=d[column], name=name, marker_color=color, row=row, col=col)
+        fig.add_vline(x=crisis, line=dict(color="black", dash="dot", width=1), row=row, col=col)
+        fig.update_yaxes(rangemode="tozero", row=row, col=col)
+    fig.update_annotations(font_size=13)
+    fig.update_xaxes(nticks=3, tickangle=0)
+    fig.update_layout(title=case, showlegend=False, height=580, margin=dict(t=110))
+    return fig
+```
+
+<!-- cell -->
+
+### Fig. 16: Mexico and Chile in the debt crisis
+
+**Goal.** Compare a country with a budget deficit and a country with a surplus in the same crisis.
+
+```{python}
+case_figure("Mexico 1982")
+```
+
+```{python}
+#| kind: widget
+interact(case_figure, case=Dropdown(options=["Mexico 1982", "Chile 1982"], description="case", style=WIDE));
+```
+
+```{python}
+#| kind: website
+# @title Website version: choose the country
+slider_figure(case_figure, "case", ["Mexico 1982", "Chile 1982"], start="Mexico 1982")
+```
+
+**Sources.** Data: International Monetary Fund, World Economic Outlook (current account); [World Bank](https://data.worldbank.org/indicator/FI.RES.TOTL.CD) (reserves, gold included); [Global Macro Database](https://www.globalmacrodata.com/) (growth, budget, and yearly average exchange rates). Prepared file: [`data/appK/crises.csv`](https://github.com/quarcs-lab/macro102-site/blob/appendices-j-k/data/appK/crises.csv) (see the [data notes](https://github.com/quarcs-lab/macro102-site/blob/appendices-j-k/data/appK/README.md)).
+
+**What to notice.**
+
+- **Mexico.** The current account went from −5.9 percent of GDP in 1981 to +7.4 in 1983. In the same two years the peso lost 84 percent of its value.
+- **Chile.** The deficit reached 13.8 percent of GDP in 1981, and output fell by 11.5 percent in the next year.
+- In both countries the currency kept almost all of its value until the end. The peso of Chile stayed at 39 per dollar in 1980 and 1981.
+
+**Your turn.** Compare the reserves of the two countries before 1982. Would they have warned you?
+
+<details><summary>Hint</summary>
+
+No. Reserves were near their highest level in both countries at the end of 1981. The warning was in the debt: the short-term debt of Mexico was five times its reserves (Appendix J, Fig. 5).
+
+</details>
+
+```{python}
+# Your turn: try it here
+```
+
+#### Reading Mexico
+
+On August 20, 1982, Mexico told its foreign banks that it could not repay the principal of its debts (Boughton 2001, chapter 7). Banks had lent to Latin America for years, and they stopped lending to almost all of it. This is the third crisis. Foreign money ended, so the current account had to turn into a surplus at once.
+
+The model says that either output or the currency must do it. In Mexico both did. The first model has a part too, because the budget deficit rose to 11.4 percent of GDP in 1982. Money printed for the budget left the country as reserves, as we saw in the balance of payments of Section J.3.
+
+Why did the lending stop? The usual account names the high interest rates of the United States, and De Gregorio (2007, p. 547) gives them a central role. A rise in $i^w$ in equation (5) lowers output on a peg, and it makes old debts more expensive.
+Almeida, Esquivel, Kehoe, and Nicolini (2018) tested this idea in a standard model of default. Mexico defaults in it even with low rates. A newer version of their work adds the renegotiation of debts and gives the rates a larger role (Almeida, Esquivel, Kehoe, and Nicolini 2026). The question is still open.
+
+#### Chile: a crisis with a budget surplus
+
+Chile is the case that the first model cannot explain. Its government had a surplus of 5.4 percent of GDP in 1980 and 2.6 percent in 1981. No central bank was printing money for a deficit. Yet its fall in output was one of the deepest in the region.
+
+The deficit was private. Banks and firms borrowed abroad while the peg made foreign loans look safe. The crisis then became a banking crisis as well (De Gregorio 2007, pp. 571 and 573). The third and the fourth model fit: lending stopped, and the debts were in dollars. The lesson was forgotten for fifteen years, and East Asia learned it again.
+
+#### And Bolivia?
+
+Bolivia entered the same years with a different weakness. Its short-term debt was only 71 percent of its reserves in 1981, so equation (15) gives no warning. The budget does. The deficit was 15.3 percent of GDP in 1980 and 17.7 percent in 1983. When foreign loans ended, only the central bank was left to pay for it.
+The result was the hyperinflation of 1984 and 1985, which [Chapter 8](https://quarcs-lab.github.io/macro102-site/notebooks/ch08-inflation.html) studies.
+
+<!-- cell -->
+
+## Mexico in 1994
+
+Twelve years later Mexico was a model student. Inflation was low, state firms had been sold, and a trade agreement with the United States and Canada had begun. Foreign money arrived in large amounts. In December 1994 the peso collapsed within a few days. What was still weak?
+
+<!-- cell -->
+
+### Fig. 17: Mexico before and after December 1994
+
+**Goal.** Find the weak point in a country with a small budget deficit.
+
+```{python}
+case_figure("Mexico 1994")
+```
+
+**Sources.** The same as in Fig. 16.
+
+**What to notice.**
+
+- The current account deficit was between 6 and 9 percent of GDP for three years. Foreign lenders paid for all of it.
+- Reserves fell from 25.3 billion dollars at the end of 1993 to 6.4 billion at the end of 1994.
+- In 1995 the deficit almost disappeared (−0.4 percent of GDP), and output fell by 5.9 percent. In 1996 output grew by 6 percent.
+
+**Your turn.** By how many percent did the value of the peso fall between 1993 and 1995? By how many percent did the price of the dollar rise?
+
+<details><summary>Hint</summary>
+
+The yearly averages are 3.11 and 6.45 pesos per dollar. The peso lost $1 - 3.11/6.45 = 52$ percent of its value, and the dollar became 107 percent more expensive. Both numbers describe the same event.
+
+</details>
+
+```{python}
+# Your turn: try it here
+```
+
+#### Three months and two decisions
+
+During 1994 a rebellion and the murder of a presidential candidate made investors nervous. The government did not want to raise interest rates or to devalue. It made two decisions instead (Sachs, Tornell, and Velasco 1996a). It replaced the money that was leaving with new domestic credit. It also replaced debt in pesos with short-term debt linked to the dollar. The new bonds were called *tesobonos*.
+
+By December almost 30 billion dollars of these bonds were due within the next year, against reserves of about 10 billion (GAO 1996). The cover of equation (15) was far below one. On December 20 the government widened the band of the peso by about 15 percent, and two days later it let the currency float.
+
+#### Which model fits?
+
+Two models fit together. The third one gives the arithmetic: a stop of more than 7 percent of GDP, closed by the currency and by a recession. The second one gives the timing. Sachs, Tornell, and Velasco (1996b) argue that a panic became possible only in 1994. By then the government had used its reserves and had taken on short-term dollar debt.
+
+The recovery is also informative. Exports grew quickly, helped by the cheap peso and by the open border to the north. A country with more trade needs a smaller fall and recovers sooner, as equation (14) says. Argentina would soon show the opposite case.
+
+<!-- cell -->
+
+## East Asia in 1997
+
+The economies of East Asia had grown quickly for a long time. In 1996 all five countries of this section had a budget surplus, and nobody saw them as a problem. On July 2, 1997, Thailand let the baht float. Within months the crisis had reached Indonesia, Malaysia, the Philippines, and South Korea.
+
+<!-- cell -->
+
+### Fig. 18: Five economies in one crisis
+
+**Goal.** Look for what the five countries shared, and for what they did not.
+
+```{python}
+case_figure("Thailand 1997")
+```
+
+```{python}
+#| kind: widget
+interact(
+    case_figure,
+    case=Dropdown(options=["Thailand 1997", "South Korea 1997", "Indonesia 1997", "Malaysia 1997", "Philippines 1997"],
+                  description="case", style=WIDE),
+);
+```
+
+```{python}
+#| kind: website
+# @title Website version: choose the country
+slider_figure(case_figure, "case", ["Thailand 1997", "South Korea 1997", "Indonesia 1997", "Malaysia 1997",
+                                    "Philippines 1997"], start="Thailand 1997")
+```
+
+**Sources.** The same as in Fig. 16.
+
+**What to notice.**
+
+- **Thailand.** A deficit of 8.0 percent of GDP in 1996 became a surplus of 12.5 percent in 1998. Few economies have ever turned around so quickly.
+- **South Korea.** The deficit before the crisis was only 3.9 percent of GDP. A small deficit did not protect the country.
+- **Indonesia.** The rupiah lost 77 percent of its value between 1996 and 1998, and output fell by 13.1 percent in 1998.
+- **The Philippines.** Its currency fell as much as that of Malaysia, but its output fell by only 0.5 percent.
+
+**Your turn.** Rank the five countries by the fall in output in 1998, and then by short-term debt relative to reserves. Do the two rankings agree?
+
+<details><summary>Hint</summary>
+
+Only in part. The three countries with debt above reserves are South Korea (213 percent), Indonesia (181), and Thailand (169). Malaysia had only 47 percent and still lost 7.4 percent of output. The test finds the danger of a run, and a crisis can also arrive from a neighbor.
+
+</details>
+
+```{python}
+# Your turn: try it here
+```
+
+#### Which model fits?
+
+The first model fails, because there was no deficit for the central bank to pay. The third and the fourth fit well. Banks and firms had borrowed dollars for short periods and had used the money at home. When lenders did not renew, the currencies fell. The debts then grew in home money, and firms with full order books could not pay.
+
+Fig. 15 describes the result. With large debts in foreign money, a fall in $E$ lowers output before exports can help. The current accounts of the region did turn into surpluses. Part of the change was the bad kind, because people without income buy fewer imports.
+
+#### Panic or weakness?
+
+Economists still disagree about the first cause. Radelet and Sachs (1998) see a panic: the economies were sound, and lenders who watched each other ran away. Corsetti, Pesenti, and Roubini (1999) see weak banks and bad investments, which the panic then made worse.
+
+Burnside, Eichenbaum, and Rebelo (2001) bring back the first model in a new form. The budgets were in surplus, but everybody knew that the governments would have to save the banks. The deficits of the future were already visible, and investors acted before they arrived. In the language of Section K.12, credit was going to grow, and the attack did not wait.
+
+The three views lead to different advice. A panic calls for a lender of last resort. Weak banks call for supervision. Hidden promises call for honest accounts. Many countries also bought their own insurance. The reserves of South Korea grew from 20 billion dollars in 1997 to 199 billion in 2004.
+
+<!-- cell -->
+
+## Argentina from 1991 to 2002
+
+Argentina entered the 1990s with a history of very high inflation. In April 1991 a law fixed one peso to one dollar and allowed the central bank to issue pesos only against foreign reserves. This **currency board** was the strongest promise that a country can make without giving up its money. It worked for ten years, and then it ended in a very deep recession.
+
+<!-- cell -->
+
+### Fig. 19: Ten years of one to one
+
+**Goal.** Follow the success and the collapse of a very strong peg.
+
+```{python}
+case_figure("Argentina 2001")
+```
+
+**Sources.** The same as in Fig. 16.
+
+**What to notice.**
+
+- For ten years the currency did not move at all. Output grew quickly until 1998, except in 1995, the year after the crisis of Mexico.
+- From 1999 output fell for four years in a row. The fall of 2002 alone was 10.9 percent.
+- The peso lost 70 percent of its value in 2002, and the current account went from −1.3 to +7.7 percent of GDP.
+- Growth returned in 2003, at 9 percent.
+
+**Your turn.** The current account deficit of Argentina in 2000 was only 2.9 percent of GDP. Why was the required depreciation so large?
+
+<details><summary>Hint</summary>
+
+Look at equation (14) and not at the size of the deficit. Argentina traded little, so its $\omega$ was low. Fig. 13 shows a required fall in the real exchange rate of 46 percent.
+
+</details>
+
+```{python}
+# Your turn: try it here
+```
+
+#### A closed economy with debts in dollars
+
+Three numbers explain why this country was so fragile. Exports were only about 10 percent of GDP. About 90 percent of the public debt was in foreign currency. In the banks, about 60 percent of assets and liabilities were in dollars (IMF 2003). In our model this is a small $\bar{b}_e$ and a large $d$. By equation (17) the critical debt is then very low.
+
+The peg made it worse. While one peso was one dollar by law, nobody saw a risk in a dollar loan. After 1998 lending to the region dried up, and the dollar and the prices of exports moved against Argentina. The law did not allow a devaluation. All the adjustment had to come through output, as equation (13) says.
+
+The debt then exploded for a mechanical reason. Calvo, Izquierdo, and Talvi (2003) study a rise of 50 percent in the relative price of traded goods. It lifts the public debt from 36.5 to 50.8 percent of GDP, without a single new loan. In December 2001 the government stopped its payments, and in January 2002 the currency board ended (IEO 2004).
+
+#### Three explanations
+
+- **A sudden stop in a closed economy.** Calvo, Izquierdo, and Talvi (2003) put the external shock first.
+- **Weak budgets.** The Independent Evaluation Office of the IMF (IEO 2004) stresses that fiscal policy was not consistent with a currency board.
+- **A fragile combination.** Perry and Servén (2003) find that the shocks of Argentina were not larger than those of its neighbors. The crisis reflects how vulnerable its policies had made it.
+
+These explanations are easier to combine than those of East Asia. The board removed the exchange rate as a cushion, and dollar debts removed it as a cure. The budget had no space to help. Each part was tolerable alone, and together they left no way out.
+
+<!-- cell -->
+
+## Bolivia from 2014 to 2026, an open case
+
+**This section describes the situation on December 30, 2026.** The case is still moving. The figure can be updated with new data, and the text will need a new reading.
+
+Bolivia fixed its exchange rate in 2011, at 6.96 bolivianos per dollar for buyers. At that time it exported natural gas at high prices, and in 2012 its reserves were equal to half of its yearly output. Fifteen years after the peg began, the reserves are gone and the peg has ended. This is the first model, almost as it is written in Section K.12.
+
+<!-- cell -->
+
+### Fig. 20: Reserves and the end of the peg
+
+**Goal.** Forecast the end of a peg with the data of its first years, and compare it with what happened.
+
+```{python}
+bolivia = crises[(crises["country"] == "Bolivia") & (crises["year"] >= 2011)].copy()
+rate = pd.read_csv(DATA_URL + "bolivia_rate.csv", parse_dates=["date"])    # official rate, monthly average
+
+early = bolivia[bolivia["year"].between(2014, 2019)]                       # only the data known at the end of 2019
+slope, start = np.polyfit(early["year"], early["reserves_bn"], 1)          # a straight line through them
+print(f"Reserves fell by {-slope:.1f} billion dollars a year from 2014 to 2019")
+print(f"The line reaches zero in {-start / slope:.1f}")
+peg = rate.loc[rate["date"] == "2026-05-01", "E"].iloc[0]                  # the last month of the peg
+print(f"The boliviano lost {1 - rate['E'].iloc[-1] / peg:.0%} of its value by {rate['date'].iloc[-1]:%B %Y}")
+```
+
+```{python}
+fig = make_subplots(rows=1, cols=2, horizontal_spacing=0.13,
+                    subplot_titles=("Reserves,<br>billion dollars", "One boliviano,<br>in U.S. cents"))
+fig.add_bar(x=bolivia["year"], y=bolivia["reserves_bn"], marker_color=TEAL, row=1, col=1)
+years = np.array([2014, -start / slope])
+fig.add_scatter(x=years, y=start + slope * years, mode="lines", line=dict(color=RUST, dash="dash", width=3), row=1, col=1)
+fig.add_scatter(x=rate["date"], y=100 * rate["E"], mode="lines", line=dict(color=BLUE, width=3), row=1, col=2)
+fig.add_annotation(x=2021.2, y=5.9, text="line fitted<br>to 2014-2019", showarrow=False, font=dict(color=RUST),
+                   xanchor="left", row=1, col=1)
+fig.update_yaxes(range=[0, 16], row=1, col=1)
+fig.update_yaxes(range=[0, 16], row=1, col=2)
+fig.update_xaxes(nticks=3, tickangle=0)
+fig.update_layout(showlegend=False, title="The reserves announced the end<br>of the peg years before it came",
+                  title_y=0.91, margin=dict(t=140))
+fig
+```
+
+**Sources.** Data: [World Bank](https://data.worldbank.org/indicator/FI.RES.TOTL.CD) (reserves, gold included, to 2025); International Monetary Fund, Exchange Rates dataset (official rate, monthly average, to October 2026). Prepared files: [`data/appK/crises.csv`](https://github.com/quarcs-lab/macro102-site/blob/appendices-j-k/data/appK/crises.csv) and [`data/appK/bolivia_rate.csv`](https://github.com/quarcs-lab/macro102-site/blob/appendices-j-k/data/appK/bolivia_rate.csv).
+
+**What to notice.**
+
+- Reserves fell from 15.1 billion dollars in 2014 to 0.6 billion in 2025, a loss of 96 percent.
+- A straight line through the first six years reaches zero early in 2023. A student could have drawn it at the end of 2019.
+- The official rate did not move until June 2026. By October 2026 the boliviano had lost 42 percent of its value.
+
+**Your turn.** Repeat the forecast with the data of 2014 to 2017 only. How much does the date change, and what does this say about simple forecasts?
+
+<details><summary>Hint</summary>
+
+Change the years in `between(2014, 2017)`. The line is steeper, and it reaches zero in the middle of 2022. A straight line shows the direction with certainty and the date with much less.
+
+</details>
+
+```{python}
+# Your turn: try it here
+```
+
+#### What the first model explains
+
+**The budget.** The government had a deficit in every year from 2014 to 2025. It was about 6 percent of GDP from 2015 to 2019, and 11.6 percent in 2025. From 2023 to 2025 the central bank paid for about 6.4 percent of GDP each year (Hausmann and others 2026, p. 13). This is the $g_{DC}$ of equation (9).
+
+**The income that disappeared.** Gas had paid for the imports and for the budget. Production fell by 54 percent between 2014 and 2025 (Hausmann and others 2026, p. 5). The revenue of the state from hydrocarbons was 12.1 percent of GDP in 2014 and 2.8 percent in 2024. Spending did not fall as much, as if the loss were temporary.
+
+**The reserves.** Most of what remained at the end was gold. Without gold, reserves fell from 13.5 billion dollars in 2014 to 0.4 billion in March 2023 (Hausmann and others 2026, p. 5). This is very close to the date of the simple line.
+
+#### What the first model misses
+
+In the model the peg ends when the reserves can no longer pay for the last attack. In Bolivia the official rate lasted three more years. How is this possible?
+
+The answer is that the promise changed without an announcement. From early 2023 the central bank could no longer sell dollars to everybody at the official rate. People waited in lines for dollars (NPR 2023), and a **parallel market** grew. The peg was still in the law, and for most people it had already ended.
+
+The parallel rate plays the role of the shadow rate of equation (10). At its peak, in June 2025, a dollar cost more than 136 percent above the official price (Hausmann and others 2026, p. 5). In terms of $E$, the boliviano was worth 58 percent less on the street than in the law.
+By the middle of March 2026 the gap had fallen to about 35 percent.
+
+On June 29, 2026, the official rate moved from 6.96 to 9.73 bolivianos per dollar. On July 30 it stood at 11.89 (Central Bank of Bolivia 2026). After that it changed little, with an average of 11.86 in October.
+
+::: {.callout-tip .mo-inwords title="In words: a shop with an empty shelf"}
+A shop announces that bread costs one coin, and the shelf is empty. Is the price of bread one coin? For the few who arrive early it is. For the others the price is what they pay to a neighbor who still has bread. A fixed exchange rate without reserves is a price tag on an empty shelf.
+:::
+
+#### What is still unknown
+
+Four questions are open at the end of 2026. The model tells us what to look for, but it does not contain the answers. An honest reader should say so.
+
+- **Is the budget repaired?** Equation (9) says that a new rate without a smaller deficit only starts a new clock.
+- **How far will prices follow?** If prices rise as much as the dollar did, the real depreciation disappears and trade does not improve.
+- **How large are the debts in dollars?** Here the news is good. At the end of 2025 only 0.4 percent of bank loans were in foreign currency (ASFI 2026, p. 9). In the banks of Argentina it was about 60 percent. The debts of the government and of importers are not in that number, so $d$ in equation (17) is small but unknown.
+- **Which regime comes next?** The table of Section J.9 is a good place to start. The country exports a few goods with volatile prices, and it also remembers a hyperinflation.
+
+::: {.callout-note .mo-check title="Check your understanding"}
+**1.** A newspaper writes that the devaluation of June 2026 caused the crisis of Bolivia. Do you agree?
+
+<details><summary>Answer</summary>
+
+No. The devaluation was the last step. The causes are in the years before: less income from gas, a deficit paid by the central bank, and falling reserves. The official rate only recognized a price that already existed in the parallel market.
+
+</details>
+
+**2.** Why did reserves fall so steadily, and not in one attack as in Fig. 10?
+
+<details><summary>Answer</summary>
+
+The central bank limited the sale of dollars before the attack could happen. Controls replaced the sudden loss with a long scarcity. The cost did not disappear: people paid it in waiting lines and in the parallel price.
+
+</details>
+:::
+<!-- cell -->
+
+## What do crises teach?
+
+We have four models and many cases. This section puts them side by side. The aim is a method that you can use when the next crisis is in the news and nobody has written its history yet.
+
+<!-- cell -->
+
+### One table for ten crises
+
+The cell below computes the warning signs for each case in the year before the crisis, and what happened afterward. Every number comes from the data of Fig. 16 to Fig. 20. Empty cells are values that nobody has published or that do not exist yet.
+
+```{python}
+rows = []
+for case, (country, first, last, crisis) in CASES.items():
+    d = crises[crises["country"] == country].set_index("year")
+    before = d.loc[crisis - 1]
+    debt = short_debt[(short_debt["iso3"] == before["iso3"]) & (short_debt["year"] == crisis - 1)]
+    rows.append({
+        "case": case,
+        "current account": before["ca_gdp"],                               # percent of GDP
+        "budget": before["balance_gdp"],                                   # percent of GDP
+        "short debt / reserves": debt["debt_to_reserves"].max(),           # percent; empty when unknown
+        "worst growth": d["growth"].reindex([crisis, crisis + 1]).min(),   # the crisis year or the next one
+        "fall in E": 100 * (1 - before["per_usd"] / d["per_usd"].reindex([crisis + 1]).max()),
+    })
+signs = pd.DataFrame(rows).set_index("case").round(1)
+signs
+```
+
+Read the columns from top to bottom. No single sign appears in every row. The current account deficit was large in Chile and Thailand and small in Indonesia. The budget had a deficit in Mexico, Argentina, and Bolivia, and a surplus in Chile and in East Asia.
+Short-term debt above reserves comes closest to a common sign, and even this one misses two countries. Bolivia is a special case. Its ratio is high because the reserves are almost gone, and not because the debt is large.
+
+The last two columns are not a simple function of the others. The Philippines and Malaysia lost the same share of the value of their currencies, and their recessions were very different. For Bolivia the last two cells are empty, because the future has not happened yet.
+
+<!-- cell -->
+
+### Fig. 21: Ten crises in one figure
+
+**Goal.** Practice the diagnosis. Choose a case, cover the title, and say which model fits before you read the table below.
+
+```{python}
+case_figure("Bolivia 2026")
+```
+
+```{python}
+#| kind: widget
+interact(case_figure, case=Dropdown(options=list(CASES), value="Bolivia 2026", description="case", style=WIDE));
+```
+
+```{python}
+#| kind: website
+# @title Website version: choose the case
+slider_figure(case_figure, "case", list(CASES), start="Bolivia 2026")
+```
+
+**Sources.** The same as in Fig. 16. The exchange rate of Bolivia ends in 2025 in this file, so its line is still flat.
+
+**What to notice.**
+
+- Many reserve panels look calm until the year of the crisis. Bolivia is the exception, with a staircase that goes down for eleven years.
+- Many growth panels look healthy until the year of the crisis. Growth is a poor warning sign.
+- The current account almost always jumps up afterward. A crisis is the moment in which lenders leave, whatever started it.
+
+**Your turn.** Choose one case and write three sentences: the weak part before the crisis, the event that started it, and the model that fits best.
+
+<details><summary>Hint</summary>
+
+For Thailand, for example: banks and firms had short-term debts in dollars above the reserves of the country. Lenders stopped renewing them in 1997. The third model explains the stop, and the fourth explains why output fell by 7.6 percent.
+
+</details>
+
+```{python}
+# Your turn: try it here
+```
+
+<!-- cell -->
+
+### The diagnosis
+
+| Case | Reserves run out | Defend or quit | Lending stops | Debts in foreign money |
+|----|:-:|:-:|:-:|:-:|
+| Mexico 1982 | part | | **main** | part |
+| Chile 1982 | no | | **main** | **main** |
+| United Kingdom 1992 | no | **main** | | no |
+| Mexico 1994 | | part | **main** | part |
+| East Asia 1997 | no | part | **main** | **main** |
+| Argentina 2001 | part | | **main** | **main** |
+| Bolivia 2026 | **main** | | part | small in banks |
+
+The table is a judgment and not a measurement. You may disagree with some cells, and the literature does too. Its purpose is to make the disagreement precise. Instead of saying that a crisis was "complex", you can say which cell you would change and which number would convince you.
+
+#### What governments can do
+
+Each model comes with its own prevention. The list is short, and none of the items is free. The first two protect against the first and the third crisis, and the others make the fourth one less likely.
+
+1. **Keep the central bank away from the budget.** This is the only protection against the first crisis. A peg does not create discipline by itself, as Argentina and Bolivia showed.
+2. **Hold reserves above short-term debt.** Equation (15) gives the target. The cost is the interest that the country loses, because reserves earn less than the debt costs.
+3. **Borrow in home money and for long periods.** This makes $d$ small and the cover large. It needs investors who trust the currency, which takes years.
+4. **Let the exchange rate move before it must.** Small changes teach firms that a loan in dollars has a risk. A country that has never seen its currency move will not insure itself.
+5. **Supervise banks in good times.** A lending boom under a peg looks like success. The third row of the table in Section K.9 told us what it is.
+
+#### What governments can do after the crisis has started
+
+Here the models disagree with each other, and this is why advice in a crisis is so difficult. A higher interest rate defends the currency in the second model, but it deepens the recession that ends the peg. In the fourth model a very high rate can stop the circle of fear, and a moderate one only adds pain.
+
+A cut in public spending is right if the budget caused the crisis. It is harmful if lending has stopped in a country with healthy accounts, because output is already falling. The first task is therefore the diagnosis. The same medicine cures one patient and kills another.
+
+Controls on capital flows are the most debated tool. In our model they lower $\bar{b}_k$ and give the central bank some power over its interest rate. They also protect bad policies, as the long scarcity of dollars in Bolivia shows. They buy time, and the question is always what the time is used for.
+
+#### Where economists disagree
+
+| Question | One view | Another view |
+|----|------|------|
+| Are crises self-fulfilling? | yes, in a fragile zone (Obstfeld 1996) | not if everybody sees that the peg must end (Krugman 1996) |
+| Panic or weakness in East Asia? | a panic of lenders (Radelet and Sachs 1998) | weak banks and policies (Corsetti, Pesenti, and Roubini 1999) |
+| What broke Argentina? | a sudden stop with dollar debts (Calvo, Izquierdo, and Talvi 2003) | a budget that did not fit the peg (IEO 2004) |
+| Do dollar debts end the case for a float? | no, a float is still better (Céspedes, Chang, and Velasco 2004) | a crash often lowers output (Frankel 2005) |
+
+A disagreement among experts is not a reason to give up. In each row, both sides agree on the mechanism and differ on its size. This is progress, because a size can be measured.
+
+::: {.mo-takeaway}
+There is no single cause of crises, and no single cure. First ask what broke: the reserves, the will, the lending, or the balance sheets. Then choose the medicine.
+:::
+
+<!-- cell -->
+
+## Go further
+
+- **The textbook behind both appendices.** De Gregorio (2007) builds the closed economy in chapter 19 and the open economy in chapter 20. He adds imperfect capital mobility, the dynamics of overshooting, and the choice of a regime. The book is in Spanish and free on [the site of its author](https://docs.degregorio.cl/pdf/Macroeconomia.pdf).
+- **The four models in their own words.** Krugman (1979), Obstfeld (1996), Calvo (1998), and Krugman (1999) are short and readable. Read the introduction of each and compare how they describe the same event.
+- **History of Latin America.** Kehoe and Nicolini (2022) study the monetary and fiscal history of eleven countries since 1960 with one method.
+- **Modern models.** [Chapter 15](https://quarcs-lab.github.io/macro102-site/notebooks/ch15-dsge-models-the-frontier-of-business-cycle-research.html) shows how economists now build models from the decisions of households. Chari, Kehoe, and McGrattan (2005) apply that method to a sudden stop.
+
+<!-- cell -->
+
+### Common errors and how to fix them
+
+| Error or symptom | What it usually means | What to do |
+|----|------|------|
+| The sign of $e$ looks wrong | $E$ is the price of home money | a depreciation is a negative $e$ in both appendices |
+| `TypeError: missing 1 required positional argument: 'regime'` | the function does not know which regime you want | write the regime first: `mundell_fleming("fixed", demand=4)` |
+| A result with `mobility=0` is very large | with closed borders all of the gap falls on one variable | check that the shock is in percent of output, not in dollars |
+| `outcomes` returns one row and you expected three | the debt is below the cliff, or the bank rate is high | raise `debt` or lower `rate` |
+| A rise in the foreign rate increases output | money is fixed and nobody owes foreign money | read the end of Section K.9, and use the model of Section K.15 |
+| The attack date is 0 | reserves are too small on the first day | lower `credit_growth` or `credit` |
+
+<!-- cell -->
+
+## Practice problems
+
+These six problems use the models and the data of the appendix. Try each one before you open the hint and the solution. The widgets run in Colab, through the badge at the top.
+
+<!-- cell -->
+
+**Problem 1 (Basic): A tax increase in two regimes.** The government of Islandia raises taxes, and demand falls by 3 percent of output. Capital is perfectly mobile and people expect the present exchange rate to last. (a) Compute output, the interest rate, the exchange rate, and money with a fixed rate. (b) Repeat with a flexible rate and fixed money. (c) Who loses in each case?
+
+<details><summary>Hint</summary>
+
+Use equation (5) for (a) and equation (6) for (b). Then find $e$ from equation (1). For (c), look at net exports.
+
+</details>
+
+```{python}
+# Your answer here
+```
+
+<!-- cell -->
+
+<details><summary>Solution</summary>
+
+(a) Output falls by $3/1.25 = 2.4$ percent. The interest rate and $E$ do not change, and money falls by 2.4 percent because people need less of it. (b) Output does not change, because money did not change. The currency falls until exports replace the lost demand: $-3 - e/3 = 0$, so $e = -9$ percent.
+
+(c) With a fixed rate, everybody who works for the home market loses. With a flexible rate, exporters gain what the others lose, and imported goods become more expensive.
+
+```python
+print(mundell_fleming("fixed", demand=-3))
+print(mundell_fleming("flexible", demand=-3))
+```
+
+</details>
+
+<!-- cell -->
+
+**Problem 2 (Intermediate): Where the two regimes agree.** In Fig. 7 the two lines for the tax cut cross at a mobility of 0.5. (a) Find the exact value with the function. (b) What happens to the exchange rate of the flexible regime at this point? (c) Show that the crossing is at $\bar{b}_k = \bar{b}_y\,\bar{\psi}$ and explain why.
+
+<details><summary>Hint</summary>
+
+If the two regimes give the same output, then the exchange rate of the flexible regime did not move. Compare the slopes of the curves of the money market and of external balance.
+
+</details>
+
+```{python}
+# Your answer here
+```
+
+<!-- cell -->
+
+<details><summary>Solution</summary>
+
+(a) and (b) At a mobility of 0.5, output rises by 2.29 percent in both regimes, and $e = 0$ in the flexible one. (c) The money market curve has slope $1/\bar{\psi}$ and the external balance curve has slope $\bar{b}_y/\bar{b}_k$. If the slopes are equal, the boom raises the interest rate by exactly the amount that attracts the money for the extra imports.
+
+There is no pressure on the currency, so the regime does not matter. The condition $1/\bar{\psi} = \bar{b}_y/\bar{b}_k$ gives $\bar{b}_k = \bar{b}_y\bar{\psi} = 0.25 \times 2 = 0.5$. With more mobility the boom attracts too much money and the currency gains value.
+
+```python
+for b_k in (0.4, 0.5, 0.6):
+    fixed = mundell_fleming("fixed", demand=4, mobility=b_k)["output"]
+    flexible = mundell_fleming("flexible", demand=4, mobility=b_k)
+    print(b_k, round(fixed, 2), round(flexible["output"], 2), round(flexible["E"], 2))
+```
+
+</details>
+
+<!-- cell -->
+
+**Problem 3 (Intermediate): Buying time.** A central bank has domestic credit of 40 and money of 100, with $\bar{\psi} = 2$. (a) Compute the date of the attack for credit growth of 10, 15, and 25 percent. (b) At 15 percent, how large must the reserves be to delay the attack by two years? (c) Compare this with a cut in credit growth that gives the same two years. Which one is cheaper?
+
+<details><summary>Hint</summary>
+
+Use `attack_date`. For (b), solve equation (9) for $DC_0$ with $T$ larger by 2. For (c), solve it for $g_{DC}$.
+
+</details>
+
+```{python}
+# Your answer here
+```
+
+<!-- cell -->
+
+<details><summary>Solution</summary>
+
+(a) 7.2, 4.1, and 1.7 years. (b) The new date is 6.1, so $\ln(100/DC_0) = 0.15 \times 8.1 = 1.216$ and $DC_0 = 29.6$. Reserves must rise from 60 to 70.4. (c) With credit of 40, $g_{DC} = \ln(2.5)/8.1 = 11.3$ percent.
+
+A loan of 10 percent of money must be paid back with interest. The cut in credit growth is only 3.7 points, and it also lowers inflation after the float. The budget is the cheaper place to buy time.
+
+```python
+for growth in (0.10, 0.15, 0.25):
+    print(growth, round(attack_date(growth)[0], 1))
+target = attack_date(0.15)[0] + 2
+print(round(100 * np.exp(-0.15 * (target + 2)), 1), round(np.log(2.5) / (target + 2), 3))
+```
+
+</details>
+
+<!-- cell -->
+
+**Problem 4 (Intermediate): A forecast for Bolivia.** Use the table `bolivia`. (a) Fit a line to the reserves of 2014 to 2018 and find the year in which it reaches zero. (b) The peg lasted until June 2026. Give two reasons that the line cannot see. (c) In which years between 2015 and 2025 did reserves rise, and why does one good year not change the diagnosis?
+
+<details><summary>Hint</summary>
+
+Copy the cell of Fig. 20 and change the years. For (c), compute `bolivia["reserves_bn"].diff()`.
+
+</details>
+
+```{python}
+# Your answer here
+```
+
+**Your answer:**
+
+<!-- cell -->
+
+<details><summary>Solution</summary>
+
+(a) The line reaches zero in the middle of 2023. (b) The central bank stopped selling dollars to everybody at the official rate, so the last reserves were rationed and not attacked. A parallel market also took over part of the trade, and it did not need reserves.
+
+(c) Reserves rose a little in 2017 and in 2024, by about 0.2 billion dollars each time. The first model looks at the growth of credit and not at one year of reserves. As long as the central bank pays for the budget, a loan or a good harvest moves the date and not the end.
+
+```python
+part = bolivia[bolivia["year"].between(2014, 2018)]
+slope, start = np.polyfit(part["year"], part["reserves_bn"], 1)
+print(round(-start / slope, 1))
+print(bolivia.set_index("year")["reserves_bn"].diff().round(2))
+```
+
+</details>
+
+<!-- cell -->
+
+**Problem 5 (Intermediate): Your own sudden stop.** (a) Use `required_fall` for a country with $\omega = 0.9$ and for one with $\omega = 0.5$. (b) Convert both results into a rise in the price of foreign money. (c) Calvo, Izquierdo, and Talvi use a strength of 0.4. How do the results change with 0.8, and what kind of economy has a higher strength?
+
+<details><summary>Hint</summary>
+
+If $E$ falls by a share $y$, the price of foreign money rises by $y/(1-y)$, as in Appendix J. Compare the answer of (b) with $x$ in equation (14).
+
+</details>
+
+```{python}
+# Your answer here
+```
+
+<!-- cell -->
+
+<details><summary>Solution</summary>
+
+(a) The real exchange rate must fall by 20 percent and by 55.6 percent. (b) The relative price of foreign goods rises by 25 percent and by 125 percent, which is exactly $x$. (c) With a strength of 0.8, the falls are 11.1 and 38.5 percent.
+
+A high strength means that people can easily replace foreign goods with home goods, or that firms can easily sell abroad. Economies with many different industries have it, and economies that export one raw material do not.
+
+```python
+for omega in (0.9, 0.5):
+    fall = required_fall(omega)
+    print(omega, round(fall, 1), round(100 * fall / (100 - fall), 1), round(required_fall(omega, 0.8), 1))
+```
+
+</details>
+
+<!-- cell -->
+
+**Problem 6 (Challenge): To raise or not to raise.** A shock lowers $E$ by 20 percent. You advise the central bank of two countries. Country A has debts in foreign money of 20 percent of GDP, and country B has 60 percent. (a) For each country, compute output in the worst outcome for a bank rate of 0, 2, 4, and 8 points. (b) Which rate would you choose in each country? (c) Your model has no banks. Name one reason why a rate of 8 points could be worse than the model says.
+
+<details><summary>Hint</summary>
+
+Use a loop over `rate` and `outcomes(20, debt, rate).iloc[-1]`. The best rate is the one with the highest output, but look also at the exchange rate that comes with it.
+
+</details>
+
+```{python}
+# Your answer here
+```
+
+**Your answer:**
+
+<!-- cell -->
+
+<details><summary>Solution</summary>
+
+(a) Country A: +2.4, +0.5, −2.0, and −7.0. Country B: −10.5, −11.6, −12.6, and −6.0. (b) Country A should not raise its rate, because its exports pay for the losses and a higher rate only destroys demand.
+
+In country B small increases make things worse, since they are not enough to stop the circle. Only a very strong defense helps. The choice is between two bad results, −6.0 for certain and −10.5. This is why the time to act is before the crisis.
+
+(c) A rate of 8 points can break firms and banks that have debts in home money. The loss would then come through a door that the model does not have. A bank rescue also costs public money, and then the first model starts again.
+
+```python
+for debt in (0.2, 0.6):
+    print(debt, [float(outcomes(20, debt, rate).iloc[-1]["output"]) for rate in (0, 2, 4, 8)])
+```
+
+</details>
+
+<!-- cell -->
+
+## Concluding remarks
+
+- Two markets decide output and the interest rate, equations (1) and (2). External balance, equation (3), adds the rest of the world.
+- With free capital, equation (4) fixes the interest rate. A **fixed exchange rate** then gives power to fiscal policy, equation (5), and a **flexible rate** gives it to monetary policy, equation (6).
+- The best regime depends on the shock. A flexible rate with an active central bank protects output best, as long as debts in foreign money are small.
+- Exchange rates **overshoot** because prices are slow, equation (8).
+- A peg can end in four ways. **Reserves run out** at a date that equation (9) gives. The government **quits** when the defense costs too much, equation (11). **Lending stops**, and the currency or output must close the gap, equation (12). **Debts in foreign money** turn a depreciation into a recession, equation (17).
+- Real cases mix the four. In **East Asia** and **Argentina** lending stopped and dollar debts did the damage. In **Bolivia** the reserves paid for the budget until they were gone.
+- A good diagnosis names the part that broke, shows the number that proves it, and says what is still unknown.
+
+<!-- cell -->
+
+### References
+
+- Agénor, P.-R., Bhandari, J. S., and Flood, R. P. (1992). Speculative Attacks and Models of Balance of Payments Crises. *IMF Staff Papers* 39(2), 357–394. [NBER w3919](https://www.nber.org/papers/w3919).
+- Aghion, P., Bacchetta, P., and Banerjee, A. (2000). A Simple Model of Monetary Policy and Currency Crises. *European Economic Review* 44(4–6), 728–738. [doi:10.1016/S0014-2921(99)00053-7](https://doi.org/10.1016/S0014-2921(99)00053-7).
+- Almeida, V., Esquivel, C., Kehoe, T. J., and Nicolini, J. P. (2018). Did the 1980s in Latin America Need to Be a Lost Decade? Society for Economic Dynamics, Meeting Papers 829.
+- Almeida, V., Esquivel, C., Kehoe, T. J., and Nicolini, J. P. (2026). Default and Interest Rate Shocks: Renegotiation Matters. *American Economic Review* 116(12), 4603–4634. [doi:10.1257/aer.20241072](https://doi.org/10.1257/aer.20241072).
+- ASFI (2026). [Evaluación del Sistema Financiero a Diciembre de 2025](https://asfi.gob.bo/sites/default/files/2026-02/Evaluaci%C3%B3n%20del%20Sistema%20Financiero%20a%20Diciembre%20de%202025.pdf). Autoridad de Supervisión del Sistema Financiero, Bolivia (in Spanish).
+- Bank of England (1992). Operation of Monetary Policy. *Quarterly Bulletin*, 1992 Q4.
+- Boughton, J. M. (2001). *Silent Revolution: The International Monetary Fund, 1979–1989*, [chapter 7](https://imf.org/external/pubs/Ft/history/2001/ch07.pdf). International Monetary Fund.
+- Boughton, J. M. (2003). On the Origins of the Fleming-Mundell Model. *IMF Staff Papers* 50(1), 1–9. [Working paper version](https://doi.org/10.5089/9781451852998.001).
+- Burnside, C., Eichenbaum, M., and Rebelo, S. (2001). Prospective Deficits and the Asian Currency Crisis. *Journal of Political Economy* 109(6), 1155–1197. [doi:10.1086/323271](https://doi.org/10.1086/323271).
+- Calvo, G. A. (1998). Capital Flows and Capital-Market Crises: The Simple Economics of Sudden Stops. *Journal of Applied Economics* 1(1), 35–54. [doi:10.1080/15140326.1998.12040516](https://doi.org/10.1080/15140326.1998.12040516).
+- Calvo, G. A., Izquierdo, A., and Talvi, E. (2003). Sudden Stops, the Real Exchange Rate, and Fiscal Sustainability: Argentina's Lessons. NBER Working Paper 9828. [doi:10.3386/w9828](https://doi.org/10.3386/w9828).
+- Central Bank of Bolivia (2026). [Press conference of July 30, 2026](https://www.bcb.gob.bo/webdocs/conf-prensa/archivos/PP%20CONFERENCIA%2030%20JULIO.pdf) (in Spanish).
+- Céspedes, L. F., Chang, R., and Velasco, A. (2003). IS-LM-BP in the Pampas. *IMF Staff Papers* 50 (Special Issue), 143–156. [doi:10.2307/4149919](https://doi.org/10.2307/4149919).
+- Céspedes, L. F., Chang, R., and Velasco, A. (2004). Balance Sheets and Exchange Rate Policy. *American Economic Review* 94(4), 1183–1193. [doi:10.1257/0002828042002589](https://doi.org/10.1257/0002828042002589).
+- Chang, R., and Velasco, A. (2001). A Model of Financial Crises in Emerging Markets. *Quarterly Journal of Economics* 116(2), 489–517. [doi:10.1162/00335530151144087](https://doi.org/10.1162/00335530151144087).
+- Chari, V. V., Kehoe, P. J., and McGrattan, E. R. (2005). Sudden Stops and Output Drops. *American Economic Review* 95(2), 381–387. [doi:10.1257/000282805774670013](https://doi.org/10.1257/000282805774670013).
+- Corsetti, G., Pesenti, P., and Roubini, N. (1999). What Caused the Asian Currency and Financial Crisis? *Japan and the World Economy* 11(3), 305–373. [doi:10.1016/S0922-1425(99)00019-5](https://doi.org/10.1016/S0922-1425(99)00019-5).
+- De Gregorio, J. (2007). [*Macroeconomía: Teoría y políticas*](https://docs.degregorio.cl/pdf/Macroeconomia.pdf). Pearson Educación.
+- Diamond, D. W., and Dybvig, P. H. (1983). Bank Runs, Deposit Insurance, and Liquidity. *Journal of Political Economy* 91(3), 401–419. [doi:10.1086/261155](https://doi.org/10.1086/261155).
+- Dornbusch, R. (1976). Expectations and Exchange Rate Dynamics. *Journal of Political Economy* 84(6), 1161–1176. [doi:10.1086/260506](https://doi.org/10.1086/260506).
+- Fleming, J. M. (1962). Domestic Financial Policies under Fixed and under Floating Exchange Rates. *IMF Staff Papers* 9(3), 369–380. [doi:10.2307/3866091](https://doi.org/10.2307/3866091).
+- Frankel, J. A. (2005). Mundell-Fleming Lecture: Contractionary Currency Crashes in Developing Countries. *IMF Staff Papers* 52(2), 149–192. [NBER w11508](https://www.nber.org/papers/w11508).
+- GAO (1996). [Mexico's Financial Crisis: Origins, Awareness, Assistance, and Initial Efforts to Recover](https://www.govinfo.gov/content/pkg/GAOREPORTS-GGD-96-56/html/GAOREPORTS-GGD-96-56.htm), GGD-96-56. U.S. General Accounting Office.
+- Hausmann, R., Venturi, L., Brenot, C., Abad, A., Arcay, G., Freeman, T., García, F., Lamby, L., and Shah, T. (2026). [Bolivia's Economic Pivot: Main Findings and Reform Priorities](https://growthlab.hks.harvard.edu/wp-content/uploads/2026/05/2026-04-glwp-260-bolivia-economic-pivot-summary-english.pdf). Growth Lab Working Paper 260, Harvard Kennedy School.
+- Hicks, J. R. (1937). Mr. Keynes and the "Classics": A Suggested Interpretation. *Econometrica* 5(2), 147–159. [jstor.org/stable/1907242](https://www.jstor.org/stable/1907242).
+- IEO (2004). *The IMF and Argentina, 1991–2001*. Independent Evaluation Office, International Monetary Fund. [doi:10.5089/9781589063808.017](https://doi.org/10.5089/9781589063808.017).
+- IMF (2003). [Lessons from the Crisis in Argentina](https://www.imf.org/external/np/pdr/lessons/100803.pdf). International Monetary Fund.
+- Kehoe, T. J., and Nicolini, J. P. (eds.) (2022). *A Monetary and Fiscal History of Latin America, 1960–2017*. University of Minnesota Press.
+- Krugman, P. (1979). A Model of Balance-of-Payments Crises. *Journal of Money, Credit and Banking* 11(3), 311–325. [doi:10.2307/1991793](https://doi.org/10.2307/1991793).
+- Krugman, P. (1996). Are Currency Crises Self-Fulfilling? *NBER Macroeconomics Annual* 11, 345–378. [nber.org/chapters/c11032](https://www.nber.org/chapters/c11032).
+- Krugman, P. (1999). Balance Sheets, the Transfer Problem, and Financial Crises. *International Tax and Public Finance* 6(4), 459–472. [doi:10.1023/A:1008741113074](https://doi.org/10.1023/A:1008741113074).
+- Müller, K., Xu, C., Lehbib, M., and Chen, Z. (2025). The Global Macro Database: A New International Macroeconomic Dataset. NBER Working Paper 33714. [doi:10.3386/w33714](https://doi.org/10.3386/w33714).
+- Mundell, R. A. (1963). Capital Mobility and Stabilization Policy under Fixed and Flexible Exchange Rates. *Canadian Journal of Economics and Political Science* 29(4), 475–485. [doi:10.2307/139336](https://doi.org/10.2307/139336).
+- NPR (2023). [Bolivia's banking issues are not tied to recent U.S. or Swiss turmoil](https://www.npr.org/2023/03/21/1164917054/bolivias-banking-issues-are-not-tied-to-recent-u-s-or-swiss-turmoil), March 21, 2023.
+- Obstfeld, M. (1986). Speculative Attack and the External Constraint in a Maximizing Model of the Balance of Payments. *Canadian Journal of Economics* 19(1), 1–22. [NBER w1437](https://www.nber.org/papers/w1437).
+- Obstfeld, M. (1996). Models of Currency Crises with Self-Fulfilling Features. *European Economic Review* 40(3–5), 1037–1047. [doi:10.1016/0014-2921(95)00111-5](https://doi.org/10.1016/0014-2921(95)00111-5).
+- Obstfeld, M., and Rogoff, K. (1995). Exchange Rate Dynamics Redux. *Journal of Political Economy* 103(3), 624–660. [NBER w4693](https://www.nber.org/papers/w4693).
+- Perry, G., and Servén, L. (2003). The Anatomy of a Multiple Crisis: Why Was Argentina Special and What Can We Learn from It? World Bank Policy Research Working Paper 3081. [doi:10.1596/1813-9450-3081](https://doi.org/10.1596/1813-9450-3081).
+- Poole, W. (1970). [Optimal Choice of Monetary Policy Instruments in a Simple Stochastic Macro Model](https://www.bu.edu/econ/files/2011/01/PooleQJE.pdf). *Quarterly Journal of Economics* 84(2), 197–216.
+- Radelet, S., and Sachs, J. D. (1998). The East Asian Financial Crisis: Diagnosis, Remedies, Prospects. *Brookings Papers on Economic Activity* 1998(1), 1–90.
+- Sachs, J., Tornell, A., and Velasco, A. (1996a). The Collapse of the Mexican Peso: What Have We Learned? *Economic Policy*, no. 22 (April). [doi:10.2307/1344521](https://doi.org/10.2307/1344521).
+- Sachs, J., Tornell, A., and Velasco, A. (1996b). The Mexican Peso Crisis: Sudden Death or Death Foretold? *Journal of International Economics* 41(3–4), 265–283. [doi:10.1016/S0022-1996(96)01437-7](https://doi.org/10.1016/S0022-1996(96)01437-7).
