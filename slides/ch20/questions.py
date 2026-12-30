@@ -36,7 +36,7 @@ DECK = {
     },
     "sources": [
         "**Questions 1, 3, 4, 5, and 6.** The models of Chapter 20 with the numbers of Islandia, an imaginary country.",
-        "**Questions 2 and 8.** Penn World Table 11.0 (Feenstra, Inklaar, and Timmer 2015); World Bank, World Development Indicators.",
+        "**Questions 2 and 8.** Penn World Table 11.0 (Feenstra, Inklaar, and Timmer 2015); World Bank, World Development Indicators; Federal Reserve Board, through FRED.",
         "**Question 7.** OECD, Main Economic Indicators, through FRED: government bonds of ten years.",
     ],
 }
@@ -44,7 +44,7 @@ DECK = {
 QUESTIONS = [
     {
         "title": "Prices rise faster at home",
-        "text": "Prices rise by 4 percent a year in Islandia, and by 2 percent a year in Mainland.",
+        "text": "Islandia uses the dollar, and Mainland uses the euro. Prices rise by 4 percent a year in Islandia, and by 2 percent in Mainland.",
         "predict": "After 25 years, does the dollar buy more or less foreign money than today? By about how much: 2, 38, or 50 percent?",
         "do": "Move the slider **pi** from 0.02 to 0.04.",
         "look": "The difference is only 2 points a year. Why is the effect so large, and why is it not 50 percent?",
@@ -86,7 +86,7 @@ QUESTIONS = [
         "text": "The central bank of Islandia raises the real interest rate from 5 to 6 percent. In a closed economy, output would fall by 1 percent.",
         "predict": "Net exports react as much as investment. Does output fall by 0.5, 1, or 2 percent?",
         "do": "Move the slider **R** from 5 to 6, and compare the two lines.",
-        "look": "Nobody raised the price of boats. How does the interest rate reach the exporters?",
+        "look": "No firm changed its prices. How does the interest rate reach the exporters?",
         "more": "Move **b_nx** to 2, a country that trades more. How much does output fall now?",
         "code": 'pm.open_economy().plot("is curve")',
         "section": "is",
@@ -98,17 +98,18 @@ QUESTIONS = [
         "title": "Interest rates rise abroad",
         "text": "The central bank of Mainland raises its real interest rate from 5 to 7 percent for nine years.",
         "predict": "What happens to output in Islandia in year 1, and in year 10, when the shock is over: a boom, a recession, or nothing?",
-        "do": "Move the slider **R_w** from 5 to 7. Then move **year** from 1 to 10.",
+        "do": "Move the slider **R_w** from 5 to 7. Then move **year**, the last slider, from 1 to 10.",
         "look": "Who in Islandia gains from the high rate in Mainland? Why does the end cost a recession?",
         "more": "Close the economy: move **b_nx** to 0. What is left of the shock?",
         "code": "pm.open_economy().plot()",
         "section": "asad",
         "minutes": 4,
-        "note": "Ask for signs first, and then for numbers. Most students find the boom. Few expect the recession at the end.",
+        "note": "Ask for signs first, and then for numbers. Most students find the boom. Few expect the recession at the end. "
+                "The graph is the AS/AD diagram of Chapter 13: remind the room that the central bank raises its rate when inflation is above 2 percent.",
     },
     {
         "title": "A fixed rate under attack",
-        "text": "Islandia has a fixed exchange rate, and the interest rate abroad is 5 percent. One day investors expect the dollar to lose 10 percent.",
+        "text": "Islandia has a fixed exchange rate, and the interest rate abroad is 5 percent. One day investors expect the dollar to lose 10 percent within a year.",
         "predict": "Which interest rate keeps their money in Islandia: 5, 10, or 17 percent?",
         "do": "Move the slider **fall** from 0 to 0.10.",
         "look": "What can the central bank do if it does not want to pay this rate, and for how long?",
@@ -135,7 +136,7 @@ QUESTIONS = [
         "text": "Tell the story of one currency since the year 2000, with one graph and one number.",
         "predict": "Take one country, and write what you expect: did its currency lose value against the US dollar, and did prices rise faster than in the United States?",
         "do": "Write its name in the first line, and run the three cells one after another.",
-        "look": "Keep one graph. Write the fact, the number, and what you do not know yet.",
+        "look": "Keep one graph. In the first one, up means a stronger currency, and in the last one a weaker one. Write the fact, the number, and what you do not know yet.",
         "open": True,
         "code": ['country = "Peru"\npm.exchange_rate(country=country).plot("data")',
                  'pm.purchasing_power(country=country).plot("data")',
@@ -143,6 +144,7 @@ QUESTIONS = [
         "section": "end",
         "minutes": 4,
         "note": "Start it in class and let students finish at home. In the next class, three or four students present, two minutes each. "
-                "The United States does not work, because it is the other country of every graph.",
+                "The United States does not work, because it is the other country of every graph. "
+                "Countries that use the US dollar, such as Ecuador, have nothing to show in the last graph.",
     },
 ]
