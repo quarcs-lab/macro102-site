@@ -2449,8 +2449,37 @@
             location.href = location.pathname + (q ? "?" + q.replace(/^[?&]/, "") : "");
           });
       }
-      Reveal.on("slidechanged", function (e) { show(e.currentSlide); });
-      if (Reveal.isReady()) start(); else Reveal.on("ready", start);
+
+      // 5. An equation that is wider than its box becomes smaller until it fits
+      function fit(s) {
+        if (!s) return;
+        s.querySelectorAll(".MathJax").forEach(function (e) {
+          if (e.closest("aside")) return;
+          var box = e.closest("td,th,.eqpanel,.column,section"), css = getComputedStyle(box), c = box.getBoundingClientRect(),
+              scale = Reveal.getScale(), left = 1e9, right = 0, target = e.closest(".MathJax_Display") || e;
+          e.querySelectorAll("*").forEach(function (x) {
+            if (x.closest(".MJX_Assistive_MathML")) return;
+            var b = x.getBoundingClientRect();
+            if (b.width) { left = Math.min(left, b.left); right = Math.max(right, b.right); }
+          });
+          var room = c.width - scale * (parseFloat(css.paddingLeft) + parseFloat(css.paddingRight)), need = right - left;
+          if (room > 0 && need > room + 1) {
+            var now = parseFloat(target.style.fontSize) || 100;
+            target.style.fontSize = Math.max(55, now * room / need * 0.985) + "%";
+          }
+        });
+      }
+      function later(s) {
+        var n = 0;
+        (function wait() {
+          var H = window.MathJax && MathJax.Hub;
+          if (!H || !H.Queue) { if (n++ < 100) setTimeout(wait, 100); return; }
+          H.Queue(function () { fit(s); setTimeout(function () { fit(s); }, 300); });
+        })();
+      }
+      Reveal.on("slidechanged", function (e) { show(e.currentSlide); later(e.currentSlide); });
+      function go() { start(); later(Reveal.getCurrentSlide()); }
+      if (Reveal.isReady()) go(); else Reveal.on("ready", go);
     })();
     </script>
     <!-- figure-zoom.html — click-to-zoom lightbox for deck figures (self-contained, no CDN).
