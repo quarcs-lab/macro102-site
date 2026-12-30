@@ -52,7 +52,7 @@ QUESTIONS = [
     },
     {
         "title": "Four times the investment in the model",
-        "text": "Islandia has machines, but no human capital: beta is 0. It invests 10 percent of its output, and then it raises this rate to 40 percent.",
+        "text": "Islandia, the imaginary country of the book, has only machines: beta, the share of human capital, is 0. It raises its investment from 10 to 40 percent of output.",
         "predict": "In the long run, how much larger is output: 1.2, 2, or 4 times?",
         "do": "Move the slider **s_K** from 0.10 to 0.40. Compare the two paths in year 150.",
         "look": "Investment is four times as large. Why is output not four times as large?",
@@ -115,7 +115,8 @@ QUESTIONS = [
         "code": 'pm.augmented_solow(beta=0).plot("speed")',
         "section": "F.10",
         "minutes": 3.5,
-        "note": "The vertical axis compares output with its steady state, so 1 is the end of the way. The dot on each curve is the half-life.",
+        "note": "The vertical axis compares output with its steady state, so 1 is the end of the way. The dot on each curve is the half-life. "
+                "The text above the graph of question 5 has already named a half-life. Ask a student who has seen it for the reason, and not for the number.",
     },
     {
         "title": "A poor country that invests half as much",
@@ -134,8 +135,8 @@ QUESTIONS = [
     {
         "title": "Two minutes about one country",
         "text": "Is one country as rich as its investment, its schooling, and its population growth say? Tell its story with one graph and one number.",
-        "predict": "Take one country, and write what you expect: is it poorer or richer than the model says, and has it come closer to the United States since 1960?",
-        "do": "Write its name in the first line, and run the three cells one after another.",
+        "predict": "Take one country. How much of the income of the model does it have: almost all, half, or a quarter? Has it come closer to the United States since 1960?",
+        "do": "Write its name in the first line, and run the three cells. Divide the income in the data by the income in the model.",
         "look": "Keep one graph. Write the fact, the number, and one thing that the model does not count and that could explain the difference.",
         "open": True,
         "code": ['country = "Peru"\npm.augmented_solow(country=country)',
@@ -144,7 +145,9 @@ QUESTIONS = [
         "section": "F.15",
         "minutes": 4,
         "note": "Start it in class and let students finish at home. In the next class, three or four students present, two minutes each. "
-                "The second graph takes the shares of the model, one third each, so it predicts far too much income for many countries: this difference is the topic of the talk. "
-                "It leaves out countries that live from oil, such as Ecuador, and Venezuela, because hyperinflation broke its price data.",
+                "The second graph takes the shares of the model, one third each, and the same technology everywhere. So almost every country is poorer than the model says, and a typical one has about a quarter of the predicted income. "
+                "The regression of question 4 is different: there, about half of the countries are richer than predicted. "
+                "The graph leaves out countries that live from oil, such as Ecuador, and Venezuela, because hyperinflation broke its price data. "
+                "The third graph compares with the United States, so students cannot choose the United States. Afghanistan has no data.",
     },
 ]

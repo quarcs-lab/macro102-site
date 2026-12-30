@@ -56,12 +56,12 @@ QUESTIONS = [
     },
     {
         "title": "Two ministers who want growth",
-        "text": "Output per person in Islandia grows by 3 percent a year. One minister wants to invest 10 percent of output, and not 5. "
-                "Another one wants population growth of 4 percent, and not 3.",
-        "predict": "After 60 years, which plan still makes growth clearly faster: the first, the second, or both?",
-        "do": "Move **s** from 0.05 to 0.1, and look at the right end. Move it back. Then move **n** from 0.03 to 0.04.",
-        "look": "Which minister thinks with the Solow model, and which one with the Romer model? Why?",
-        "more": "More researchers: move **l** from 0.1 to 0.2. Like the first plan, or the second?",
+        "text": "Output per person in Islandia grows by 3 percent a year. One minister wants to invest 10 percent of output, not 5. "
+                "Another one wants population growth of 4 percent, not 3.",
+        "predict": "Which plan still makes growth clearly faster after 60 years: the first, the second, or both?",
+        "do": "Move **s** from 0.05 to 0.1, and look at year 60. Move it back. Then move **n** to 0.04.",
+        "look": "Which plan belongs to the Solow model, and which one to the Romer model? Why?",
+        "more": "More researchers: move **l** to 0.2. Like which plan?",
         "code": 'pm.solow_romer().plot("growth")',
         "section": "ideas",
         "minutes": 4,
@@ -107,12 +107,12 @@ QUESTIONS = [
     },
     {
         "title": "Two ways to a smaller debt in Japan",
-        "text": "From 2000 to 2024, the government debt of Japan rose from 119 to 214 percent of GDP. "
-                "GDP in yen grew by 0.7 percent a year, and the deficit before interest was 4.5 percent.",
+        "text": "From 2000 to 2024, government debt in Japan rose from 119 to 214 percent of GDP. "
+                "GDP in yen grew 0.7 percent a year, and the deficit before interest was 4.5 percent.",
         "predict": "What keeps the debt smaller: growth of 2 percent, a deficit of 2.6 percent, or both the same?",
         "do": "Move **g** to 0.02, and note the debt in 2024. Move it back to 0.0066. Then move **d** to 2.6.",
-        "look": "GDP in yen grows with output and with prices. Which model explains each of the two?",
-        "more": "Change both at once. Where is the debt now?",
+        "look": "GDP in yen grows with output and with prices. Which model explains each?",
+        "more": "Change both. Where is the debt?",
         "code": 'pm.government_debt(country="Japan").plot("data")',
         "section": "budget",
         "minutes": 4,
@@ -134,6 +134,7 @@ QUESTIONS = [
         "minutes": 5,
         "note": "Start it in class and let students finish at home. If there is time, three students present, two minutes each. "
                 "The United States does not work in the second cell, because it is the other country of the comparison. "
-                "Argentina has no data on money growth in the library.",
+                "The third cell has no money growth for Argentina, Canada, Taiwan, and countries of the euro such as Germany. "
+                "The fourth cell does not work for Argentina and Taiwan.",
     },
 ]

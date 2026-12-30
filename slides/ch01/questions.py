@@ -55,10 +55,10 @@ QUESTIONS = [
     },
     {
         "title": "One pandemic, three countries",
-        "text": "In 2020, shops closed in every rich country. In the United States, the employment rate was 4 points lower than in 2019.",
-        "predict": "And in Germany and Japan? Did the rate fall by about 4 points too, by about 2, or by 1 or less?",
+        "text": "In 2020, a pandemic kept customers at home. In the United States, the employment rate was 4 points lower than in 2019.",
+        "predict": "And in Germany and Japan? Did the rate fall by about 4 points too, by 2 to 3, or by less than 2?",
         "do": "Run the cell. Compare 2019 with 2020 for each country.",
-        "look": "Customers stayed at home everywhere. What can a firm or a government do so that people keep their jobs?",
+        "look": "Customers stayed at home in all three countries. What can a firm or a government do so that people keep their jobs?",
         "more": "Write **\"Spain\"** in the list too. To which country is it similar?",
         "code": 'pm.facts.employment_rate(["Germany", "Japan", "United States"], start=2017).plot()',
         "section": "world",

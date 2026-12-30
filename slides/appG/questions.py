@@ -85,7 +85,7 @@ QUESTIONS = [
         "predict": "The true effect is 1. With errors in the score, what does the simple regression find: 0.5, 1, or 1.5?",
         "do": "Move the slider **noise** from 0 to 1.",
         "look": "Look at the islands with the highest scores. Do all of them have good rules, or did some have luck?",
-        "more": "Set **noise** to 0.5 and **confound** to 0.5. What does it find now, and would you trust it?",
+        "more": "Set **noise** and **confound** (a healthy climate) to 0.5. What does it find, and would you trust it?",
         "code": "pm.institutions(confound=0, noise=0).plot()",
         "section": "G.3.2",
         "minutes": 4,
@@ -95,21 +95,22 @@ QUESTIONS = [
     {
         "title": "The old fevers and the bad score",
         "text": "The true effect is 1. The rating has larger errors now, and the simple regression finds only 0.29.",
-        "predict": "The ratio of the two slopes uses the same bad score. Does it find 0.29, 0.67, or 1?",
-        "do": "Move the slider **noise** from 1 to 2, and watch both slopes.",
-        "look": "The points move, but do the slopes? What do the errors have to do with the old fevers?",
+        "predict": "Which slope becomes flatter with the bad score: the first stage, the reduced form, both, or neither?",
+        "do": "Move the slider **noise** from 1 to 2, and watch both slopes and their ratio.",
+        "look": "What do the errors have to do with the old fevers? What does this mean for the ratio?",
         "more": "Set **noise** back to 1, and move **strength** to 0.1. What does the text above the graph warn about?",
         "code": 'pm.institutions().plot("instrument")',
         "section": "G.3.3",
         "minutes": 4,
         "note": "The left graph is the first stage, and the right graph is the reduced form. "
-                "Here confound is 0.5, so the simple regression has two mistakes at the same time.",
+                "Here confound is 0.5, so the simple regression has two mistakes at the same time. "
+                "Students write the prediction before they run the cell, because the text above the graph names the ratio at once.",
     },
     {
         "title": "Settlers of the past, rules of today",
         "text": "Settlers died at very different rates in the colonies. "
                 "We compare these deaths with the safety of property from 1985 to 1995.",
-        "predict": "Where more settlers died, is property less safe? And inside sub-Saharan Africa alone: is the line steeper, the same, or flat?",
+        "predict": "The story says: more deaths then, less safe property today. Inside sub-Saharan Africa alone, is this line steeper, the same, or flat?",
         "do": "Run the first cell for all 64 former colonies, and then the second one.",
         "look": "Which countries give the first line its slope? What do you lose when you look at one region?",
         "more": "Write **\"Latin America and Caribbean\"** in the second cell. Is there a clear line?",
@@ -117,7 +118,7 @@ QUESTIONS = [
                  'pm.facts.settler_mortality_and_institutions("Sub-Saharan Africa").plot()'],
         "section": "G.7",
         "minutes": 4,
-        "note": "Ask for the sign first, and then for the second line. The horizontal axis is a ratio scale: each step multiplies the deaths. "
+        "note": "The story tells the sign of the first line. The prediction is about the second one. The horizontal axis is a ratio scale: each step multiplies the deaths. "
                 "The interval in the text says how sure we can be. If it includes zero, the data show no clear slope.",
     },
     {

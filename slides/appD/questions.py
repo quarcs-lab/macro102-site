@@ -66,13 +66,13 @@ QUESTIONS = [
         "title": "The year of the pandemic",
         "text": "In 2020, the number of workers in the United States fell by 5.5 percent, and output fell by 2.2 percent. The stock of capital still grew.",
         "predict": "What happened to productivity in this year: about -3, 0, or +1 percent?",
-        "do": "Run the cell. Then imagine that no worker had lost the job: move the slider **g_L** to 0.",
-        "look": "Did firms find better ideas in 2020? What else can the leftover of one single year measure?",
+        "do": "Run the cell. Then imagine that nobody had lost a job: move the slider **g_L** to 0.",
+        "look": "Is this number about new ideas? What else can the leftover of one single year measure?",
         "more": "Write 2009 in the place of 2020, twice. Is that recession the same story?",
         "code": 'pm.growth_accounting(country="United States", start=2020, end=2020).plot()',
         "section": "D.5",
         "minutes": 4,
-        "note": "Let students use the equation of the slide before: multiply the fall in workers by 0.67, and compare with the fall in output. "
+        "note": "Let students use the third line of the four steps: multiply the fall in workers by 0.67, and compare with the fall in output. "
                 "With g_L at 0, output still falls by 2.2 percent, because the slider changes one number at a time.",
     },
     {
@@ -94,7 +94,7 @@ QUESTIONS = [
         "predict": "Three terms multiply to this number: capital for each unit of output, human capital, and productivity. "
                    "Which one is the lowest, compared with the United States? Is one of them above 1?",
         "do": "Run the cell. Compare each bar with 1, the U.S. level.",
-        "look": "Workers in Nigeria have few machines. Why is the bar of capital so high?",
+        "look": "Workers in Nigeria have few machines. Does the bar of capital agree? Why?",
         "more": "Write **\"Bolivia\"** in the place of **\"Nigeria\"**. Is capital above 1 there too?",
         "code": 'pm.development_accounting(country="Nigeria").plot()',
         "section": "D.9",
@@ -122,7 +122,7 @@ QUESTIONS = [
         "text": "Since 1970, the gap in schooling between poor countries and the United States has become smaller.",
         "predict": "What happened to the part of productivity in the income gap of a typical country: did it fall, stay, or rise?",
         "do": "Run the cell. Follow the line of productivity from 1970 to 2023.",
-        "look": "The three parts always add up to 100 percent. So does the line prove that productivity became worse?",
+        "look": "The three parts always add up to 100 percent. Can the line alone say if productivity itself became better or worse?",
         "more": "Write **\"measures\"** in the place of **\"over time\"**. Is it the same story when we count hours?",
         "code": 'pm.facts.sources_of_income_gaps().plot("over time")',
         "section": "D.10",
