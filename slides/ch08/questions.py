@@ -105,9 +105,9 @@ QUESTIONS = [
         "text": "The people of Islandia lend 100 dollars to Harbor Boatworks for one year, at 4 percent. Both sides expect prices to rise by 2 percent. "
                 "Then prices rise by 8 percent.",
         "predict": "Who gains, the lenders or the boatyard? Measured in goods, do the lenders earn 4 percent, lose 4 percent, or lose 6 percent?",
-        "do": "Move the slider **π** from 2 to 8.",
+        "do": "Move the slider **pi** from 2 to 8.",
         "look": "Nobody broke the contract. Where did the gain of one side come from?",
-        "more": "Prices do not rise at all: move **π** to 0. Who gains now?",
+        "more": "Prices do not rise at all: move **pi** to 0. Who gains now?",
         "code": "pm.fisher(pi_e=2).plot()",
         "section": "gains",
         "minutes": 3,
@@ -132,7 +132,7 @@ QUESTIONS = [
         "text": "Nobody lends to the government of Islandia. It pays a deficit of 3 percent of GDP with new money, and inflation is 52 percent. "
                 "Then the deficit doubles.",
         "predict": "What is inflation now: about 75, 100, or 250 percent a year?",
-        "do": "Move the slider **σ** from 3 to 6.",
+        "do": "Move the slider **sigma** from 3 to 6.",
         "look": "The graph has a line with the name *ceiling*. What does it mean for a government that needs even more?",
         "more": "People spend this money faster: move **V** from 12 to 16. What happens to inflation?",
         "code": "pm.seigniorage().plot()",

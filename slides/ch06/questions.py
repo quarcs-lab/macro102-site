@@ -79,7 +79,7 @@ QUESTIONS = [
         "predict": "In the long run, does income per person grow faster than before, at the same rate, or more slowly?",
         "do": "Move the slider **n** from 0.05 to 0.02, and look at the slope of the path.",
         "look": "There are fewer new mouths to feed, and fewer new minds. Which of the two decides here, and why?",
-        "more": "Move **n** back to 0.05, and **γ** from 0.6 to 0.3. What do ideas do now?",
+        "more": "Move **n** back to 0.05, and **gamma** from 0.6 to 0.3. What do ideas do now?",
         "code": 'pm.romer().plot("path")',
         "section": "romer",
         "minutes": 4,
