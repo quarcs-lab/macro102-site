@@ -9,14 +9,20 @@ data of Chapter 20 and checks the identities of the other files. It does not dow
 
 ## `reserves.csv`
 
-International reserves at the end of the year, without gold: `iso3`, `country`, `year`, `reserves_bn` (billions of current U.S.
-dollars). Series `FI.RES.XGLD.CD`, <https://data.worldbank.org/indicator/FI.RES.XGLD.CD>. Coverage: Argentina and Bolivia
-1979–2025, Chile 1979–1992, Indonesia and Mexico 1979–2004, Malaysia, the Philippines, South Korea and Thailand 1984–2004, Brazil
-only 1981. Two reasons for leaving gold out:
+International reserves at the end of the year, billions of current U.S. dollars, in two measures: `iso3`, `country`, `year`,
+`reserves_bn`, `with_gold_bn`.
 
-- The question of the appendix is how much foreign money the central bank can use at once.
-- The World Bank series with gold (`FI.RES.TOTL.CD`) is not comparable for Bolivia in 2025. It shows 0.580 billion, the same number
-  as the series without gold. The Central Bank of Bolivia and the International Monetary Fund report 3.713 billion in total.
+- `reserves_bn`: without gold, series `FI.RES.XGLD.CD`, <https://data.worldbank.org/indicator/FI.RES.XGLD.CD>.
+- `with_gold_bn`: with gold, series `FI.RES.TOTL.CD`, <https://data.worldbank.org/indicator/FI.RES.TOTL.CD>. Gold is valued at the
+  London price of December 31, so this measure can change when the bank buys and sells nothing.
+
+Coverage: Argentina and Bolivia
+1979–2025, Chile 1979–1992, Indonesia and Mexico 1979–2004, Malaysia, the Philippines, South Korea and Thailand 1984–2004, Brazil
+only 1981. Two gaps in the World Bank series with gold:
+
+- Bolivia in 2025. The series shows 0.580 billion, the same number as the series without gold, so the gold is missing. The file has
+  3.713 billion, the total of the Central Bank of Bolivia (press release 5 of 2026). For 2024 the two sources agree (1.977).
+- Chile in 1983, 1984 and 1985. Both series show the same number, and the gold is missing. `with_gold_bn` is empty in these years.
 
 The published numbers are gross. For Thailand in 1997 they do not subtract 23.4 billion dollars of forward contracts.
 
@@ -30,10 +36,15 @@ credit from the International Monetary Fund and exceptional financing, so it is 
 
 ## `short_term_debt.csv`
 
-Short-term foreign debt against reserves: `iso3`, `country`, `year`, `short_debt_bn`, `reserves_bn`, `debt_to_reserves` (percent),
-`source`. 1981: World Bank, short-term external debt (`DT.DOD.DSTC.CD`) and reserves without gold (`FI.RES.XGLD.CD`). 1996: Corsetti, Pesenti
-and Roubini (1998), Bank of Italy discussion paper 343, Table 36, short-term debt to foreign banks (only the ratio). The two years use
-different definitions of debt.
+Short-term foreign debt against reserves: `iso3`, `country`, `year`, `short_debt_bn`, `reserves_bn`, `with_gold_bn`, `debt_to_reserves` and
+`debt_to_with_gold` (percent of reserves without and with gold), `source`. The two years use different definitions of debt.
+
+- 1981: World Bank, short-term external debt (`DT.DOD.DSTC.CD`) and the two measures of reserves.
+- 1996: Corsetti, Pesenti and Roubini (1998), Bank of Italy discussion paper 343, Table 36, short-term debt to foreign banks. The
+  paper gives only one ratio, and the part of it that we could read does not define reserves. We read the ratio as one without gold, because the
+  companion paper of the same authors ("Paper tigers?", June 1998, appendix 2) uses line 1l.d of the International Financial
+  Statistics, total reserves minus gold. `debt_to_with_gold` is our calculation: the ratio times reserves without gold, divided by
+  reserves with gold. With the opposite reading no country would change sides of 100 percent.
 
 ## `regimes_fx.csv`
 

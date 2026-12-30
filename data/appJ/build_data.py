@@ -27,17 +27,22 @@ def reserves_and_debt():
     names = {r["iso3"]: r["country"] for r in bank}
     with open(os.path.join(HERE, "reserves.csv"), "w", newline="") as f:
         out = csv.writer(f, lineterminator="\n")
-        out.writerow(["iso3", "country", "year", "reserves_bn"])
-        out.writerows([r["iso3"], r["country"], r["year"], r["reserves_bn"]] for r in bank)
-    stock = {(r["iso3"], r["year"]): float(r["reserves_bn"]) for r in bank}
+        out.writerow(["iso3", "country", "year", "reserves_bn", "with_gold_bn"])
+        out.writerows([r[c] for c in ("iso3", "country", "year", "reserves_bn", "with_gold_bn")] for r in bank)
+    # Reserves without gold, and with gold
+    stock = {(r["iso3"], r["year"]): (float(r["reserves_bn"]), float(r["with_gold_bn"])) for r in bank if r["with_gold_bn"]}
     with open(os.path.join(HERE, "short_term_debt.csv"), "w", newline="") as f:
         out = csv.writer(f, lineterminator="\n")
-        out.writerow(["iso3", "country", "year", "short_debt_bn", "reserves_bn", "debt_to_reserves", "source"])
+        out.writerow(["iso3", "country", "year", "short_debt_bn", "reserves_bn", "with_gold_bn", "debt_to_reserves",
+                      "debt_to_with_gold", "source"])
         for iso3, bn in DEBT_1981:
-            held = stock[iso3, "1981"]
-            out.writerow([iso3, names[iso3], 1981, bn, held, round(100 * bn / held, 1), "World Bank WDI"])
+            held, with_gold = stock[iso3, "1981"]
+            out.writerow([iso3, names[iso3], 1981, bn, held, with_gold, round(100 * bn / held, 1),
+                          round(100 * bn / with_gold, 1), "World Bank WDI"])
         for iso3, ratio in DEBT_1996:
-            out.writerow([iso3, names[iso3], 1996, "", "", ratio, "Corsetti, Pesenti and Roubini (1998), Table 36"])
+            held, with_gold = stock[iso3, "1996"]                       # the paper gives only the ratio without gold
+            out.writerow([iso3, names[iso3], 1996, "", held, with_gold, ratio, round(ratio * held / with_gold, 1),
+                          "Corsetti, Pesenti and Roubini (1998), Table 36"])
     print(f"reserves.csv: {len(bank)} rows")
 
 
@@ -67,6 +72,7 @@ def checks():
         if r["short_debt_bn"]:
             assert abs(stock[r["iso3"], r["year"]] - float(r["reserves_bn"])) < 0.001
             assert abs(100 * float(r["short_debt_bn"]) / float(r["reserves_bn"]) - float(r["debt_to_reserves"])) < 0.1
+            assert abs(100 * float(r["short_debt_bn"]) / float(r["with_gold_bn"]) - float(r["debt_to_with_gold"])) < 0.1
     print("mexico_1982.csv and short_term_debt.csv: identities hold")
 
 

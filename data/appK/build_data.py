@@ -14,6 +14,7 @@ FIRST, LAST = 1979, 2025
 
 # Short-term foreign debt in percent of reserves at the end of the year before the crisis. The World Bank gives the
 # debt in dollars (DT.DOD.DSTC.CD); for East Asia the ratio is in Corsetti, Pesenti and Roubini (1998), Table 36.
+# Both measures are kept: reserves_bn does not include gold, with_gold_bn does.
 WORLD_BANK_DEBT = {("MEX", 1993): 36.257, ("ARG", 2000): 28.325, ("BOL", 2025): 0.761}
 APPJ = [("MEX", 1981), ("THA", 1996), ("KOR", 1996), ("IDN", 1996), ("MYS", 1996), ("PHL", 1996)]
 
@@ -29,24 +30,26 @@ def crises():
     table = gmd[gmd["variable"].isin(["growth", "govdef_GDP", "USDfx"])]
     table = table.pivot(index=["iso3", "year"], columns="variable", values="value")
     bank = read("world_bank.csv").set_index(["iso3", "year"])
-    table = table.join(bank[["reserves_bn", "ca_gdp"]]).reset_index()
+    table = table.join(bank[["reserves_bn", "with_gold_bn", "ca_gdp"]]).reset_index()
     table["country"] = table["iso3"].map(names)
     table["E"] = (1 / table["USDfx"]).map(lambda x: float(f"{x:.5g}"))
     table = table.rename(columns={"govdef_GDP": "balance_gdp", "USDfx": "per_usd"})
     for column in ["growth", "balance_gdp", "ca_gdp"]:
         table[column] = table[column].round(1)
-    columns = ["iso3", "country", "year", "reserves_bn", "ca_gdp", "growth", "balance_gdp", "per_usd", "E"]
+    columns = ["iso3", "country", "year", "reserves_bn", "with_gold_bn", "ca_gdp", "growth", "balance_gdp", "per_usd", "E"]
     table[columns].sort_values(["iso3", "year"]).to_csv(os.path.join(HERE, "crises.csv"), index=False)
     print("crises.csv:", len(table), "rows")
-    return bank["reserves_bn"]
+    return bank
 
 
-def debt(reserves):
+def debt(bank):
     old = read("../appJ/short_term_debt.csv").set_index(["iso3", "year"])
-    rows = [[i, y, round(old.loc[(i, y), "debt_to_reserves"], 0), old.loc[(i, y), "source"]] for i, y in APPJ]
+    measures = {"debt_to_reserves": "reserves_bn", "debt_to_with_gold": "with_gold_bn"}
+    rows = [[i, y] + [round(old.loc[(i, y), m], 0) for m in measures] + [old.loc[(i, y), "source"]] for i, y in APPJ]
     for (i, y), bn in WORLD_BANK_DEBT.items():
-        rows.append([i, y, round(100 * bn / reserves[(i, y)], 0), "World Bank, DT.DOD.DSTC.CD and FI.RES.XGLD.CD"])
-    out = pd.DataFrame(rows, columns=["iso3", "year", "debt_to_reserves", "source"]).sort_values(["iso3", "year"])
+        ratios = [round(100 * bn / bank.loc[(i, y), column], 0) for column in measures.values()]
+        rows.append([i, y] + ratios + ["World Bank WDI"])
+    out = pd.DataFrame(rows, columns=["iso3", "year", *measures, "source"]).sort_values(["iso3", "year"])
     out.to_csv(os.path.join(HERE, "short_term_debt.csv"), index=False)
     print(out.to_string())
 
