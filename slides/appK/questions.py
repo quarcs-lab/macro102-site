@@ -9,7 +9,7 @@ DECK = {
     "title": "The Mundell-Fleming model and exchange rate crises",
     "page": BOOK,
     "slides": "https://quarcs-lab.github.io/macro102-site/slides/appK/",
-    "library": "13448c6737304099c7f7687736841f01fbf9449f",   # pymacro102 with Appendices J and K
+    "library": "05d29cc422de443968e0c621c3cf9afc6405ee30",   # pymacro102 with Appendices J and K
     "minutes": 90,
     "intro": "Questions 1 to 8 belong to the first class, and questions 9 to 14 to the second one. "
              "Islandia is the imaginary country of the book. Its money is the dollar, "

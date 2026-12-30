@@ -9,7 +9,7 @@ DECK = {
     "title": "Balance of payments and exchange rates",
     "page": BOOK,
     "slides": "https://quarcs-lab.github.io/macro102-site/slides/appJ/",
-    "library": "13448c6737304099c7f7687736841f01fbf9449f",   # pymacro102 with Appendices J and K
+    "library": "05d29cc422de443968e0c621c3cf9afc6405ee30",   # pymacro102 with Appendices J and K
     "minutes": 90,
     "intro": "Islandia is the imaginary country of the book. Its money is the dollar, "
              "and Mainland, its neighbor, uses the euro.",
