@@ -109,7 +109,7 @@ from plotly.subplots import make_subplots       # charts with several panels
 from ipywidgets import interact, FloatSlider, IntSlider, Dropdown
 
 # Step 2: one light blue/green look for every chart
-BLUE, TEAL, GREEN, GRAY, RUST = "#16528c", "#008070", "#7fb23a", "#8a96a3", "#c4651a"
+BLUE, TEAL, GREEN, GRAY, RUST, GOLD = "#16528c", "#008070", "#7fb23a", "#8a96a3", "#c4651a", "#dcae1d"
 pio.templates.default = "plotly_white"
 # the same chart size in Colab and on the website
 pio.templates["plotly_white"].layout.update(width=860, height=480)
@@ -1758,12 +1758,12 @@ $$0.10 < \frac{FX + CA}{STD} < 1 \tag{15}$$
 
 If the country can pay all its short-term debt, a run cannot start. If it cannot, calm and panic are both possible, and nothing in the accounts decides between them. The cover is the inverse of the ratio of Fig. 5 in Appendix J.
 
-**East Asia in numbers.** We use the data of Corsetti, Pesenti, and Roubini (1998, Table 36). At the end of 1996, reserves covered 47 percent of the short-term bank debt of South Korea and 59 percent of that of Thailand. In Malaysia they covered all of it twice. These numbers leave out the current account, which was negative in all three countries.
+**East Asia in numbers.** We use the data of Corsetti, Pesenti, and Roubini (1998, Table 36). At the end of 1996, reserves covered 47 percent of the short-term bank debt of South Korea and 59 percent of that of Thailand. In Malaysia they covered all of it twice. If gold counts, the first two shares are 47 and 61 percent, so the measure hardly matters here. These numbers leave out the current account, which was negative in all three countries.
 :::
 
 This is the logic of a bank run (Diamond and Dybvig 1983). Chang and Velasco (2001) applied it to the banks of a country that borrows abroad. In both cases the lenders are rational, and the result is bad for all of them. A bank panic under a peg is especially hard to stop, because the central bank cannot create foreign money.
 
-The game also shows a cheap protection. A country can hold more reserves, borrow for longer periods, or arrange a credit line. If the cover is above one, the protection is never used.
+The game also shows a cheap protection. A country can hold more reserves in money that it can use on the same day, borrow for longer periods, or arrange a credit line. If the cover is above one, the protection is never used.
 
 ::: {.callout-note .mo-check title="Check your understanding"}
 **1.** Why is "lenders are nervous" not a complete explanation of a sudden stop?
@@ -2016,7 +2016,7 @@ While the peg lasts, a loan in foreign money looks cheap and safe. The foreign i
 
 The rest of the appendix reads real crises with the four models. The method is always the same. We look at the data before the crisis and ask which part of the model was weak. Then we look at what happened after it, and we check whether the model predicted the right signs.
 
-One figure serves all the cases. It shows the current account, the budget, the reserves, the growth of output, and the value of the currency $E$. The last corner gives the short-term debt of the year before. The vertical line marks the crisis. From here on the dollar is the money of the United States, so for all these countries it is foreign money.
+One figure serves all the cases. It shows the current account, the budget, the reserves, the growth of output, and the value of the currency $E$. In the panel of reserves, measured in billions of dollars, the green part is foreign money and the yellow part is gold at its market price, as in Section J.2. The last corner gives the short-term debt of the year before, in percent of each of the two measures. The vertical line marks the crisis. From here on the dollar is the money of the United States, so for all these countries it is foreign money.
 
 ```{python}
 crises = pd.read_csv(DATA_URL + "crises.csv")                 # nine countries, 1979 to 2025
@@ -2042,7 +2042,7 @@ def case_figure(case="Mexico 1982"):
     d = crises[(crises["country"] == country) & crises["year"].between(first, last)].copy()
     d["value"] = 100 * d.loc[d["year"] == crisis - 1, "per_usd"].iloc[0] / d["per_usd"]    # E, the year before = 100
     panels = [("ca_gdp", "Current account,<br>percent of GDP", BLUE), ("balance_gdp", "Budget balance,<br>percent of GDP", GRAY),
-              ("reserves_bn", "Reserves,<br>billion dollars", TEAL), ("growth", "Growth of<br>output, percent", GREEN),
+              ("reserves_bn", "Reserves, billions<br>(yellow: gold)", TEAL), ("growth", "Growth of<br>output, percent", GREEN),
               ("value", "Value of the<br>currency, index", RUST)]
     fig = make_subplots(rows=3, cols=2, vertical_spacing=0.13, horizontal_spacing=0.14,
                         subplot_titles=[p[1] for p in panels])
@@ -2053,19 +2053,24 @@ def case_figure(case="Mexico 1982"):
                             row=row, col=col)
         else:
             fig.add_bar(x=d["year"], y=d[column], name=name, marker_color=color, row=row, col=col)
+        if column == "reserves_bn":                                      # gold on top of the foreign money
+            fig.add_bar(x=d["year"], y=d["with_gold_bn"] - d["reserves_bn"], name="Gold", marker_color=GOLD, row=row, col=col)
         fig.add_vline(x=crisis, line=dict(color="black", dash="dot", width=1), row=row, col=col)
         fig.update_yaxes(rangemode="tozero", row=row, col=col)
     fig.update_annotations(font_size=13)
-    # Sixth place: one number instead of a panel
-    owed = short_debt[(short_debt["iso3"] == d["iso3"].iloc[0]) & (short_debt["year"] == crisis - 1)]["debt_to_reserves"]
-    number = f"{owed.iloc[0]:.0f}" if len(owed) else "unknown"
+    # Sixth place: two numbers instead of a panel
+    owed = short_debt[(short_debt["iso3"] == d["iso3"].iloc[0]) & (short_debt["year"] == crisis - 1)]
+    number = "<b>unknown</b>"
+    if len(owed):
+        number = (f"<b>{owed['debt_to_reserves'].iloc[0]:.0f}</b> without gold<br>"
+                  f"<b>{owed['debt_to_with_gold'].iloc[0]:.0f}</b> with gold")
     fig.add_annotation(x=0.79, y=0.12, xref="paper", yref="paper", xanchor="center", yanchor="middle",
-                       text=f"Short-term debt<br>in {crisis - 1}, percent<br>of reserves:<br><b>{number}</b>",
+                       text=f"Short-term debt<br>in {crisis - 1}, percent<br>of reserves:<br>{number}",
                        showarrow=False, font_size=13)
     fig.update_xaxes(nticks=3, tickangle=0)
     fig.update_xaxes(visible=False, row=3, col=2)
     fig.update_yaxes(visible=False, row=3, col=2)
-    fig.update_layout(title=case, showlegend=False, height=760, margin=dict(t=110))
+    fig.update_layout(title=case, showlegend=False, barmode="stack", height=760, margin=dict(t=110, r=25))
     return fig
 ```
 
@@ -2090,7 +2095,7 @@ interact(case_figure, case=Dropdown(options=["Mexico 1982", "Chile 1982"], descr
 slider_figure(case_figure, "case", ["Mexico 1982", "Chile 1982"], start="Mexico 1982")
 ```
 
-**Sources.** Data: World Bank ([current account](https://data.worldbank.org/indicator/BN.CAB.XOKA.GD.ZS), [reserves without gold](https://data.worldbank.org/indicator/FI.RES.XGLD.CD), and short-term debt of Latin America); Corsetti, Pesenti, and Roubini (1998, Table 36, short-term debt to banks of East Asia in 1996); [Global Macro Database](https://www.globalmacrodata.com/) (growth, budget, and yearly average exchange rates). Prepared file: [`data/appK/crises.csv`](https://github.com/quarcs-lab/macro102-site/blob/appendices-j-k/data/appK/crises.csv) (see the [data notes](https://github.com/quarcs-lab/macro102-site/blob/appendices-j-k/data/appK/README.md)).
+**Sources.** Data: World Bank ([current account](https://data.worldbank.org/indicator/BN.CAB.XOKA.GD.ZS), reserves [without gold](https://data.worldbank.org/indicator/FI.RES.XGLD.CD) and [with gold](https://data.worldbank.org/indicator/FI.RES.TOTL.CD), and short-term debt of Latin America); Corsetti, Pesenti, and Roubini (1998, Table 36, short-term debt to banks of East Asia in 1996); [Global Macro Database](https://www.globalmacrodata.com/) (growth, budget, and yearly average exchange rates). The World Bank does not report the gold of Chile from 1983 to 1985, so the yellow part is missing in those years. Prepared file: [`data/appK/crises.csv`](https://github.com/quarcs-lab/macro102-site/blob/appendices-j-k/data/appK/crises.csv) (see the [data notes](https://github.com/quarcs-lab/macro102-site/blob/appendices-j-k/data/appK/README.md)).
 
 **What to notice.**
 
@@ -2102,7 +2107,7 @@ slider_figure(case_figure, "case", ["Mexico 1982", "Chile 1982"], start="Mexico 
 
 <details><summary>Hint</summary>
 
-No. Reserves had grown every year, and in both countries they were at their highest level so far at the end of 1981. The warning was in the debt: the short-term debt of Mexico was six times its reserves (Appendix J, Fig. 5).
+No. Reserves without gold had grown every year, and in both countries they were at their highest level so far at the end of 1981. With gold, those of Chile fell a little in 1981. The amount of gold was the same, but its price had fallen by a third. The warning was in the debt. The short-term debt of Mexico was six times its reserves without gold, and five times with gold (Appendix J, Fig. 5).
 
 </details>
 
@@ -2116,7 +2121,7 @@ On August 12, 1982, Mexico told its foreign banks that it could not repay the pr
 
 Foreign money ended, so the current account had to improve at once. In Mexico it turned into a surplus within a year, and both output and the currency fell. The crisis did not come in one step. The peso had already lost more than 40 percent of its value in one week of February 1982.
 
-The first model has a part too. The budget deficit rose to 11.4 percent of GDP in 1982, and reserves fell by four fifths. A deficit paid with new money makes it easier for people to move their savings abroad. The data of Section J.3 fit this story, but they do not prove it.
+The first model has a part too. The budget deficit rose to 11.4 percent of GDP in 1982, and reserves without gold fell by four fifths (by two thirds with gold). A deficit paid with new money makes it easier for people to move their savings abroad. The data of Section J.3 fit this story, but they do not prove it.
 
 #### Why did the lending stop?
 
@@ -2134,7 +2139,7 @@ Chile differs from Mexico in one point. Its current account deficit fell from 13
 
 #### And Bolivia?
 
-Bolivia entered the same years with two weaknesses. Its short-term debt was three times its reserves in 1981, so equation (15) gives a warning. The budget gives a stronger one. The deficit was between 9 and 18 percent of GDP in every year from 1980 to 1983. When foreign loans ended, only the central bank was left to pay for it.
+Bolivia entered the same years with two weaknesses. In 1981 its short-term debt was three times its reserves without gold, so equation (15) gives a warning. With gold the debt was only 71 percent of reserves, and the warning disappears. The budget gives a warning that does not depend on the measure. The deficit was between 9 and 18 percent of GDP in every year from 1980 to 1983. When foreign loans ended, only the central bank was left to pay for it.
 
 The result was the hyperinflation of 1984 and 1985, which [Chapter 8](https://quarcs-lab.github.io/macro102-site/notebooks/ch08-inflation.html) studies. The same external shock therefore produced different crises in different countries. The part of the model that was weak before the shock decided which one.
 
@@ -2159,8 +2164,8 @@ case_figure("Mexico 1994")
 **What to notice.**
 
 - The current account deficit was between 4 and 7 percent of GDP for three years. Foreign lenders paid for all of it in 1992 and 1993.
-- In 1994 reserves fell from 25.1 to 6.3 billion dollars. They paid for almost two thirds of the deficit of that year, so the stop had begun before December.
-- The budget deficit was small. The weak point is in the last corner: short-term debt was 144 percent of reserves.
+- In 1994 reserves fell from 25.1 to 6.3 billion dollars, and Mexico owned almost no gold. They paid for almost two thirds of the deficit of that year, so the stop had begun before December.
+- The budget deficit was small. The weak point is in the last corner: short-term debt was 144 percent of reserves (143 with gold).
 - In 1995 the deficit almost disappeared (−0.4 percent of GDP), and output fell by 5.9 percent. In 1996 output grew by 6 percent.
 
 **Your turn.** By how many percent did the value of the peso fall between 1993 and 1995? By how many percent did the price of the dollar rise?
@@ -2236,7 +2241,7 @@ slider_figure(case_figure, "case", ["Thailand 1997", "South Korea 1997", "Indone
 
 <details><summary>Hint</summary>
 
-Only in part. The three countries with debt above reserves are South Korea (213 percent), Indonesia (181), and Thailand (169). Malaysia had only 47 percent and still lost 7.4 percent of output. The test finds the danger of a run, and a crisis can also arrive from a neighbor.
+Only in part. The three countries with debt above reserves are South Korea (213 percent), Indonesia (181), and Thailand (169). With gold they are the same three, with 212, 170, and 165 percent. Malaysia had only 47 percent and still lost 7.4 percent of output. The test finds the danger of a run, and a crisis can also arrive from a neighbor.
 
 </details>
 
@@ -2260,7 +2265,7 @@ Burnside, Eichenbaum, and Rebelo (2001) bring back the first model in a new form
 
 The three views lead to different advice. A panic calls for a lender of last resort. Weak banks call for supervision. Hidden promises call for honest accounts.
 
-Many countries also bought their own insurance. The reserves of South Korea grew from 20 billion dollars in 1997 to 199 billion in 2004. Insurance is not the only possible motive, because buying dollars also keeps the home currency cheap for exporters.
+Many countries also bought their own insurance. The reserves of South Korea grew from 20 billion dollars in 1997 to 199 billion in 2004, with almost no gold. Insurance is not the only possible motive, because buying dollars also keeps the home currency cheap for exporters.
 
 <!-- cell -->
 
@@ -2323,7 +2328,7 @@ The explanations differ on the first cause, and they can be combined for the res
 
 **This section describes the situation on December 30, 2026.** The case is still moving. The figure can be updated with new data, and the text will need a new reading.
 
-Bolivia fixed its exchange rate in 2011, at 6.96 bolivianos per dollar for buyers. At that time it exported natural gas at high prices, and in 2012 its reserves were equal to 43 percent of its yearly output. By early 2023 almost nothing was left, and in June 2026 the peg ended.
+Bolivia fixed its exchange rate in 2011, at 6.96 bolivianos per dollar for buyers. At that time it exported natural gas at high prices. In 2012 its reserves were equal to 43 percent of its yearly output, or 51 percent with gold. By early 2023 almost no foreign money was left, and in June 2026 the peg ended.
 
 The first model explains why this peg could not last. It does not explain when it ended, or how. The difference between the two questions is the main lesson of the case.
 
@@ -2331,51 +2336,63 @@ The first model explains why this peg could not last. It does not explain when i
 
 ### Fig. 20: Reserves and the end of the peg
 
-**Goal.** Forecast the end of a peg with the data of its first years, and compare it with what happened.
+**Goal.** Forecast the end of a peg with the data of its first years, and compare it with what happened. We make the forecast twice, without and with gold.
 
 ```{python}
 bolivia = crises[(crises["country"] == "Bolivia") & (crises["year"] >= 2011)].copy()
 rate = pd.read_csv(DATA_URL + "bolivia_rate.csv", parse_dates=["date"])    # official rate, monthly average
 
 early = bolivia[bolivia["year"].between(2014, 2019)]                       # only the data known at the end of 2019
-slope, start = np.polyfit(early["year"], early["reserves_bn"], 1)          # a straight line through them
-print(f"Reserves fell by {-slope:.1f} billion dollars a year from 2014 to 2019")
-# The data are measured on December 31, so the value of 2019 belongs to the date 2020.0: add one year
-print(f"The line reaches zero in {-start / slope + 1:.1f}")
+lines = {}
+for column, name in [("reserves_bn", "without gold"), ("with_gold_bn", "with gold")]:
+    slope, start = np.polyfit(early["year"], early[column], 1)             # a straight line through them
+    lines[name] = slope, start
+    print(f"Reserves {name} fell by {-slope:.1f} billion dollars a year from 2014 to 2019")
+    # The data are measured on December 31, so the value of 2019 belongs to the date 2020.0: add one year
+    print(f"  the line reaches zero in {-start / slope + 1:.1f}")
 peg = rate.loc[rate["date"] == "2026-05-01", "E"].iloc[0]                  # the last month of the peg
 print(f"The boliviano lost {1 - rate['E'].iloc[-1] / peg:.0%} of its value by {rate['date'].iloc[-1]:%B %Y}")
 ```
 
 ```{python}
-fig = make_subplots(rows=1, cols=2, horizontal_spacing=0.13,
-                    subplot_titles=("Reserves,<br>billion dollars", "One boliviano,<br>in U.S. cents"))
-fig.add_bar(x=bolivia["year"], y=bolivia["reserves_bn"], marker_color=TEAL, row=1, col=1)
-years = np.array([2014, -start / slope])
-fig.add_scatter(x=years, y=start + slope * years, mode="lines", line=dict(color=RUST, dash="dash", width=3), row=1, col=1)
-fig.add_scatter(x=rate["date"], y=100 * rate["E"], mode="lines", line=dict(color=BLUE, width=3), row=1, col=2)
-fig.add_annotation(x=2019.4, y=7.4, text="line fitted<br>to 2014-2019", showarrow=False, font=dict(color=RUST),
-                   xanchor="left", row=1, col=1)
-fig.update_yaxes(range=[0, 16], row=1, col=1)
-fig.update_yaxes(range=[0, 16], row=1, col=2)
-fig.update_xaxes(nticks=3, tickangle=0)
-fig.update_layout(showlegend=False, title="The reserves announced the shortage<br>of dollars, but not the date of the float",
-                  title_y=0.91, margin=dict(t=140))
+fig = make_subplots(rows=2, cols=1, vertical_spacing=0.14, row_heights=[0.6, 0.4], shared_xaxes=False,
+                    subplot_titles=("Reserves, billions of dollars (yellow: gold)", "One boliviano, in U.S. cents"))
+fig.add_bar(x=bolivia["year"], y=bolivia["reserves_bn"], marker_color=TEAL, name="without gold", row=1, col=1)
+gold = bolivia["with_gold_bn"] - bolivia["reserves_bn"]
+fig.add_bar(x=bolivia["year"], y=gold, marker_color=GOLD, name="gold", row=1, col=1)
+for name, dash in [("without gold", "dash"), ("with gold", "dot")]:
+    slope, start = lines[name]
+    years = np.array([2014, -start / slope])
+    fig.add_scatter(x=years, y=start + slope * years, mode="lines", name=f"line {name}",
+                    line=dict(color="black", dash=dash, width=2), row=1, col=1)
+fig.add_scatter(x=rate["date"], y=100 * rate["E"], mode="lines", line=dict(color=BLUE, width=3), row=2, col=1)
+fig.add_annotation(x=2019.6, y=10.5, text="lines fitted<br>to 2014-2019:<br>dashed without gold,<br>dotted with gold",
+                   showarrow=False, xanchor="left", align="left", row=1, col=1)
+fig.update_annotations(font_size=13)
+fig.update_yaxes(range=[0, 16])
+fig.update_xaxes(range=[2010, 2027], nticks=5)
+fig.update_xaxes(range=["2010-01-01", "2027-01-01"], row=2, col=1)
+fig.update_layout(showlegend=False, barmode="stack", height=640, title_y=0.93, margin=dict(t=125, r=25),
+                  title="The reserves announced the shortage<br>of dollars, but not the date of the float")
 fig
 ```
 
-**Sources.** Data: [World Bank](https://data.worldbank.org/indicator/FI.RES.XGLD.CD) (reserves without gold, to 2025); International Monetary Fund, Exchange Rates dataset (official rate, monthly average, to October 2026). Before June 2026 the file has the middle of the buying and selling rates, 6.91. Prepared files: [`data/appK/crises.csv`](https://github.com/quarcs-lab/macro102-site/blob/appendices-j-k/data/appK/crises.csv) and [`data/appK/bolivia_rate.csv`](https://github.com/quarcs-lab/macro102-site/blob/appendices-j-k/data/appK/bolivia_rate.csv).
+**Sources.** Data: World Bank (reserves [without gold](https://data.worldbank.org/indicator/FI.RES.XGLD.CD) and [with gold](https://data.worldbank.org/indicator/FI.RES.TOTL.CD), to 2025; the gold of 2025 is from the Central Bank of Bolivia 2026b); International Monetary Fund, Exchange Rates dataset (official rate, monthly average, to October 2026). Before June 2026 the file has the middle of the buying and selling rates, 6.91. Prepared files: [`data/appK/crises.csv`](https://github.com/quarcs-lab/macro102-site/blob/appendices-j-k/data/appK/crises.csv) and [`data/appK/bolivia_rate.csv`](https://github.com/quarcs-lab/macro102-site/blob/appendices-j-k/data/appK/bolivia_rate.csv).
 
 **What to notice.**
 
-- Reserves without gold fell from 13.5 billion dollars in 2014 to 0.1 billion in 2024. At the end of 2025 they were 0.6 billion, 96 percent less than in 2014. The central bank also had gold worth about 3 billion.
-- A straight line through the first six years reaches zero late in 2022. In the figure it ends just before the bar of 2022, because each bar shows the last day of its year. Early in 2023 the central bank stopped selling dollars to everybody. The line was right about the shortage of dollars.
-- The official rate hardly moved until June 2026, more than three years later. The line was wrong about the end of the peg. By October 2026 the boliviano had lost 42 percent of its value.
+- **Without gold,** reserves fell from 13.5 billion dollars in 2014 to 0.1 billion in 2024. At the end of 2025 they were 0.6 billion, 96 percent less than in 2014. The dashed line reaches zero late in 2022. (In the figure it ends just before the bar of 2022, because each bar shows the last day of its year.)
+- **With gold,** reserves fell from 15.1 billion in 2014 to 1.8 billion in 2023. Then they rose to 3.7 billion in 2025, 75 percent less than in 2014. The dotted line reaches zero early in 2024, more than a year after the other.
+- Early in 2023 the central bank stopped selling dollars to everybody. The line without gold was right about this shortage, and the line with gold was late. People ask the bank for dollars and not for gold.
+- The official rate hardly moved until June 2026, more than three years later. Both lines were wrong about the end of the peg. By October 2026 the boliviano had lost 42 percent of its value.
+
+The gold was not useless. A law of May 2023 allowed the central bank to change it into foreign money. By August the bank had turned 17 tonnes into 1.1 billion dollars (Central Bank of Bolivia 2023). The same law asks the bank to keep at least 22 tonnes (Bolivia 2023), and at the end of 2025 it had 22.3. The value of this gold rose with its price, but almost none of it could pay for imports. This is why the two measures tell such different stories.
 
 **Your turn.** Repeat the forecast with the data of 2014 to 2017 only. How much does the date change, and what does this say about simple forecasts?
 
 <details><summary>Hint</summary>
 
-Change the years in `between(2014, 2017)`. The line is a little steeper, and it reaches zero in the first half of 2022. A straight line shows the direction with more certainty than the date. It also assumes that nothing changes, and nobody could know in 2019 that gas income and loans would not return.
+Change the years in `between(2014, 2017)`. The line without gold is a little steeper, and it reaches zero in the first half of 2022. The line with gold does so in the first half of 2023. A straight line shows the direction with more certainty than the date. It also assumes that nothing changes, and nobody could know in 2019 that gas income and loans would not return.
 
 </details>
 
@@ -2405,7 +2422,7 @@ Prices also moved before the official rate, in contrast to the model. They rose 
 
 The end was a decision and not an attack, which is closer to the second model. A new government took office in November 2025. In December it more than doubled the prices of fuel, and the central bank stopped its new credit to the government (International Monetary Fund 2026). The gap between the two rates fell to about 35 percent by March 2026.
 
-On June 29, 2026, Bolivia gave up the fixed rate and let the rate move every day. The first official price of the dollar was 9.73 bolivianos, against 6.96 before. It was 11.89 on July 30 (Central Bank of Bolivia 2026). It reached 12.26 in September and was near 11.7 at the end of December (El Deber 2026).
+On June 29, 2026, Bolivia gave up the fixed rate and let the rate move every day. The first official price of the dollar was 9.73 bolivianos, against 6.96 before. It was 11.89 on July 30 (Central Bank of Bolivia 2026a). It reached 12.26 in September and was near 11.7 at the end of December (El Deber 2026).
 
 In October the International Monetary Fund approved a program of about 1.9 billion dollars, and two payments arrived before the end of the year. On December 21 total reserves were 4.1 billion dollars, of which 1.2 billion were in foreign currency (El Deber 2026). One year earlier the foreign currency had been less than half of that.
 
@@ -2435,7 +2452,7 @@ No. The end of the peg was a late step. The causes are in the years before: less
 
 <details><summary>Answer</summary>
 
-Until 2022 the fall looks like the slow drain of Fig. 10. At first gas brought in less foreign money, and later the credit of the central bank pushed reserves out. Dollars were still sold at the official rate. Early in 2023, when an attack would have taken the rest, the central bank limited its sales. Controls replaced the sudden loss with a long scarcity. The cost did not disappear: people paid it in waiting lines and in the parallel price.
+Until 2022 the fall looks like the slow drain of Fig. 10, with or without gold. At first gas brought in less foreign money, and later the credit of the central bank pushed reserves out. Dollars were still sold at the official rate. Early in 2023, when an attack would have taken the rest, the central bank limited its sales. Controls replaced the sudden loss with a long scarcity. The cost did not disappear: people paid it in waiting lines and in the parallel price.
 
 </details>
 :::
@@ -2461,7 +2478,8 @@ for case, (country, first, last, crisis) in CASES.items():
         "case": case,
         "current account": before["ca_gdp"],                               # percent of GDP
         "budget": before["balance_gdp"],                                   # percent of GDP
-        "short debt / reserves": debt["debt_to_reserves"].max(),           # percent; empty when unknown
+        "short debt / reserves": debt["debt_to_reserves"].max(),           # percent, without gold; empty when unknown
+        "the same, with gold": debt["debt_to_with_gold"].max(),
         "worst growth": d["growth"].reindex([crisis, crisis + 1]).min(),   # the crisis year or the next one
         # Percent, from the average of the year before the crisis to that of the year after it
         "fall in E": 100 * (1 - before["per_usd"] / d["per_usd"].reindex([crisis + 1]).max()),
@@ -2472,7 +2490,7 @@ signs
 
 Read the columns from top to bottom. No single sign appears in every row. The current account deficit was large in Chile and Thailand and small in Bolivia. The budget had a deficit in Mexico, Argentina, and Bolivia, and a surplus in Chile and in East Asia.
 
-Short-term debt above reserves comes closest to a common sign, and even this one misses Malaysia and the Philippines. We have no number for Chile. Bolivia is a special case: its ratio is high because the reserves are almost gone, and not because the debt is large.
+Short-term debt above reserves comes closest to a common sign, and even this one misses Malaysia and the Philippines. We have no number for Chile. Bolivia is a special case. Its ratio is 131 percent without gold and only 20 percent with gold. The first number is high because the foreign money is almost gone, and not because the debt is large. In the other cases with data the two columns tell the same story, because both numbers are on the same side of 100 percent.
 
 Two warnings are necessary. The debts of East Asia count only loans of foreign banks, and the debts of the other countries count all short-term foreign debt. Do not compare the two groups by size. And all ten rows are crises. To know whether a sign is useful, we would also need countries that showed it and had no crisis. This table cannot tell us how often a sign gives a false alarm.
 
@@ -2503,7 +2521,7 @@ slider_figure(case_figure, "case", list(CASES), start="Bolivia 2026")
 
 **What to notice.**
 
-- Many reserve panels look calm until the year of the crisis. Bolivia is the exception, with a staircase that goes down from 2014 to 2024.
+- Many reserve panels look calm until the year of the crisis. Bolivia is the exception, with a staircase that goes down from 2014. The green steps end in 2024. With the yellow part the lowest step is 2023, because the price of gold rose after that.
 - Many growth panels look healthy until the year of the crisis. Growth is a poor warning sign.
 - The current account improves afterward in every case that we can follow. In most of these cases lenders left, whatever started the crisis.
 
@@ -2530,10 +2548,10 @@ A diagnosis needs a rule, or two readers will never agree. We call a crisis the 
 | Mexico 1982 | 3 | net borrowing fell from 23.6 to 1.0 billion dollars in one year | 1, 4 |
 | Chile 1982 | 3, 4 | a current account deficit of 13 percent of GDP with a budget surplus | |
 | United Kingdom 1992 | 2 | output fell by 1.4 percent in 1991 and was flat in 1992 | |
-| Mexico 1994 | 3 | short-term debt of 144 percent of reserves | 1, 2 |
-| East Asia 1997 | 3, 4 | short-term bank debt of 169 to 213 percent of reserves in three of the five | 1, in Thailand |
+| Mexico 1994 | 3 | short-term debt of 144 percent of reserves (143 with gold) | 1, 2 |
+| East Asia 1997 | 3, 4 | short-term bank debt of 169 to 213 percent of reserves in three of the five (165 to 212 with gold) | 1, in Thailand |
 | Argentina 2001 | 3, 4 | 90 percent of the public debt in foreign currency | 1, 2 |
-| Bolivia 2026 | 1 | reserves without gold fell by 96 percent | 2, 4 for the government |
+| Bolivia 2026 | 1 | reserves fell by 96 percent without gold, and by 75 percent with gold | 2, 4 for the government |
 
 The table is a judgment and not a measurement. You may disagree with some cells, and the literature does too. Its purpose is to make the disagreement precise. Instead of saying that a crisis was "complex", you can say which cell you would change and which number would convince you.
 
@@ -2543,7 +2561,7 @@ Each model comes with its own prevention. The list is short, and none of the ite
 
 1. **Against the first crisis: keep the central bank out of the budget.** With a fixed rate this is the basic protection. Large credit to weak banks has the same effect. A peg does not create discipline by itself, as Argentina and Bolivia showed.
 2. **Against the second: do not defend a rate that the economy cannot bear.** A peg that is adjusted early, before a recession, is harder to attack. So is one in a country with low unemployment and a trusted government.
-3. **Against the third: hold reserves above short-term debt, and borrow for long periods.** Equation (15) gives the target. The cost is the interest that the country loses, because reserves earn less than the debt costs.
+3. **Against the third: hold reserves above short-term debt, and borrow for long periods.** Equation (15) gives the target, and it is safer to meet it without counting gold. The cost is the interest that the country loses, because reserves earn less than the debt costs.
 4. **Against the fourth: borrow in home money.** This makes $d$ small. It needs investors who trust the currency, which takes years. An exchange rate that moves a little every year also helps, because it teaches firms that a loan in foreign money has a risk.
 5. **Against the last two: supervise banks in good times.** A lending boom under a peg looks like success. The table in Section K.9 told us what it is.
 
@@ -2692,11 +2710,11 @@ print(round(100 * np.exp(-0.15 * (target + 2)), 1), round(np.log(2.5) / (target 
 
 <!-- cell -->
 
-**Problem 4 (Intermediate): A forecast for Bolivia.** Use the table `bolivia`. (a) Fit a line to the reserves of 2014 to 2018 and find the year in which it reaches zero. (b) The peg lasted until June 2026. Give two reasons that the line cannot see. (c) In which years between 2015 and 2025 did reserves without gold rise? Does one good year change the diagnosis?
+**Problem 4 (Intermediate): A forecast for Bolivia.** Use the table `bolivia`. (a) Fit a line to the reserves of 2014 to 2018 and find the year in which it reaches zero. Do it without gold and with gold. (b) The peg lasted until June 2026. Give two reasons that the lines cannot see. (c) In which years between 2015 and 2025 did each measure rise? Does one good year change the diagnosis?
 
 <details><summary>Hint</summary>
 
-Copy the cell of Fig. 20 and change the years. Remember to add one year, because the data are measured on December 31. For (c), compute `bolivia["reserves_bn"].diff()`.
+Copy the cell of Fig. 20 and change the years. Remember to add one year, because the data are measured on December 31. For (c), compute `bolivia["reserves_bn"].diff()`, and repeat it with `with_gold_bn`.
 
 </details>
 
@@ -2710,15 +2728,16 @@ Copy the cell of Fig. 20 and change the years. Remember to add one year, because
 
 <details><summary>Solution</summary>
 
-(a) The line reaches zero in the first half of 2023. (b) The central bank stopped selling dollars to everybody at the official rate, so the last reserves were rationed and not attacked. A parallel market also took over part of the trade, and it did not need reserves.
+(a) Without gold the line reaches zero in the first half of 2023, and with gold in the middle of 2024. (b) The central bank stopped selling dollars to everybody at the official rate, so the last reserves were rationed and not attacked. A parallel market also took over part of the trade, and it did not need reserves.
 
-(c) They rose only in 2025, by 0.5 billion dollars. One year is not enough to judge. The first model looks at the growth of credit and not at one year of reserves. As long as the central bank pays for the budget, a loan or a good harvest moves the date and not the end. If the credit stops, as in 2026, the diagnosis changes.
+(c) Without gold they rose only in 2025, by 0.5 billion dollars. With gold they rose in 2017, 2024, and 2025, the last time by 1.7 billion. Most of these gains come from a higher price of gold and not from more dollars. One year is not enough to judge. The first model looks at the growth of credit and not at one year of reserves. As long as the central bank pays for the budget, a loan or a good harvest moves the date and not the end. If the credit stops, as in 2026, the diagnosis changes.
 
 ```python
 part = bolivia[bolivia["year"].between(2014, 2018)]
-slope, start = np.polyfit(part["year"], part["reserves_bn"], 1)
-print(round(-start / slope + 1, 1))
-print(bolivia.set_index("year")["reserves_bn"].diff().round(2))
+for column in ["reserves_bn", "with_gold_bn"]:
+    slope, start = np.polyfit(part["year"], part[column], 1)
+    print(column, round(-start / slope + 1, 1))
+print(bolivia.set_index("year")[["reserves_bn", "with_gold_bn"]].diff().round(2))
 ```
 
 </details>
@@ -2795,7 +2814,7 @@ for debt in (0.2, 0.6):
 - The best regime depends on the shock. A flexible rate with an active central bank protects output best, as long as debts in foreign money are small.
 - Exchange rates **overshoot** because prices are slow, equation (8).
 - A peg can end in four ways. **Reserves run out** at a date that equation (9) gives. The government **quits** when the defense costs too much, equation (11). **Lending stops**, and the currency or output must close the gap, equation (12). **Debts in foreign money** turn a depreciation into a recession, equations (17) and (18).
-- Real cases mix the four. In **East Asia** and **Argentina** lending stopped and dollar debts did the damage. In **Bolivia** the reserves first replaced the lost income from gas. Then the money printed for the budget pushed them out, until almost nothing was left.
+- Real cases mix the four. In **East Asia** and **Argentina** lending stopped and dollar debts did the damage. In **Bolivia** the reserves first replaced the lost income from gas. Then the money printed for the budget pushed them out, until almost no foreign money was left. Its gold bought some time and not a solution.
 - A good diagnosis names the part that broke, shows the number that proves it, and says what is still unknown.
 
 <!-- cell -->
@@ -2808,12 +2827,15 @@ for debt in (0.2, 0.6):
 - Almeida, V., Esquivel, C., Kehoe, T. J., and Nicolini, J. P. (2026). Default and Interest Rate Shocks: Renegotiation Matters. *American Economic Review* 116(12), 4603–4634. [doi:10.1257/aer.20241072](https://doi.org/10.1257/aer.20241072).
 - ASFI (2026). [Evaluación del Sistema Financiero a Diciembre de 2025](https://asfi.gob.bo/sites/default/files/2026-02/Evaluaci%C3%B3n%20del%20Sistema%20Financiero%20a%20Diciembre%20de%202025.pdf). Autoridad de Supervisión del Sistema Financiero, Bolivia (in Spanish).
 - Bank of England (1992). Operation of Monetary Policy. *Quarterly Bulletin*, 1992 Q4.
+- Bolivia (2023). [Law 1503 of May 5, 2023](https://www.lexivox.org/norms/BO-L-N1503.xhtml), on the purchase of gold and the use of gold reserves (in Spanish).
 - Boughton, J. M. (2001). *Silent Revolution: The International Monetary Fund, 1979–1989*, [chapter 7](https://imf.org/external/pubs/Ft/history/2001/ch07.pdf). International Monetary Fund.
 - Boughton, J. M. (2003). On the Origins of the Fleming-Mundell Model. *IMF Staff Papers* 50(1), 1–9. [Working paper version](https://doi.org/10.5089/9781451852998.001).
 - Burnside, C., Eichenbaum, M., and Rebelo, S. (2001). Prospective Deficits and the Asian Currency Crisis. *Journal of Political Economy* 109(6), 1155–1197. [doi:10.1086/323271](https://doi.org/10.1086/323271).
 - Calvo, G. A. (1998). Capital Flows and Capital-Market Crises: The Simple Economics of Sudden Stops. *Journal of Applied Economics* 1(1), 35–54. [doi:10.1080/15140326.1998.12040516](https://doi.org/10.1080/15140326.1998.12040516).
 - Calvo, G. A., Izquierdo, A., and Talvi, E. (2003). Sudden Stops, the Real Exchange Rate, and Fiscal Sustainability: Argentina's Lessons. NBER Working Paper 9828. [doi:10.3386/w9828](https://doi.org/10.3386/w9828).
-- Central Bank of Bolivia (2026). [Press conference of July 30, 2026](https://www.bcb.gob.bo/webdocs/conf-prensa/archivos/PP%20CONFERENCIA%2030%20JULIO.pdf) (in Spanish).
+- Central Bank of Bolivia (2023). [Report on operations with gold reserves, May to August 2023](https://www.bcb.gob.bo/webdocs/rendimiento_ingresion_inversion/INFORME%20ORO%20may-ago%2023.pdf) (in Spanish).
+- Central Bank of Bolivia (2026a). [Press conference of July 30, 2026](https://www.bcb.gob.bo/webdocs/conf-prensa/archivos/PP%20CONFERENCIA%2030%20JULIO.pdf) (in Spanish).
+- Central Bank of Bolivia (2026b). [Press release 5 of 2026, on international reserves](https://www.bcb.gob.bo/webdocs/11_comunicados/5feb26%20CP%205%20RI%20%282%29.pdf) (in Spanish).
 - Céspedes, L. F., Chang, R., and Velasco, A. (2003). IS-LM-BP in the Pampas. *IMF Staff Papers* 50 (Special Issue), 143–156. [doi:10.2307/4149919](https://doi.org/10.2307/4149919).
 - Céspedes, L. F., Chang, R., and Velasco, A. (2004). Balance Sheets and Exchange Rate Policy. *American Economic Review* 94(4), 1183–1193. [doi:10.1257/0002828042002589](https://doi.org/10.1257/0002828042002589).
 - Chang, R., and Velasco, A. (2001). A Model of Financial Crises in Emerging Markets. *Quarterly Journal of Economics* 116(2), 489–517. [doi:10.1162/00335530151144087](https://doi.org/10.1162/00335530151144087).

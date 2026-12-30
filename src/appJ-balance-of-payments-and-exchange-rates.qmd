@@ -79,7 +79,7 @@ from plotly.subplots import make_subplots       # charts with several panels
 from ipywidgets import interact, FloatSlider, IntSlider, Dropdown
 
 # Step 2: one light blue/green look for every chart
-BLUE, TEAL, GREEN, GRAY, RUST = "#16528c", "#008070", "#7fb23a", "#8a96a3", "#c4651a"
+BLUE, TEAL, GREEN, GRAY, RUST, GOLD = "#16528c", "#008070", "#7fb23a", "#8a96a3", "#c4651a", "#dcae1d"
 pio.templates.default = "plotly_white"
 # the same chart size in Colab and on the website
 pio.templates["plotly_white"].layout.update(width=860, height=480)
@@ -134,55 +134,68 @@ def slider_figure(make_figure, name, values, start, label=None):
 
 The table `CRISES` names the last year of each regime. Each line then shows reserves at the end of the year, in percent of their highest value. The highest value is the one of the same period, at most twelve years before the last one.
 Year 0 is 1994 for Mexico, 1997 for Thailand, 2001 for Argentina, and 2025 for Bolivia, where the fixed rate ended in June 2026.
-Reserves here do not include gold. A central bank can use its deposits and bonds in foreign money on the same day. It needs more time to sell a large amount of gold.
+
+Two measures appear side by side, because they answer different questions.
+
+- **Reserves without gold** are mostly deposits and bonds in foreign money. The central bank can use them on the same day to defend its exchange rate.
+- **Reserves with gold** add the gold of the central bank at its market price on December 31. They show how much the bank owns. Gold can be sold too, but a large sale takes more time, and a law may limit it.
+
+The second measure needs care. When the price of gold rises, reserves with gold rise too, although the bank has bought nothing.
 
 ```{python}
-# Reserves at the end of each year, in billions of dollars, without gold
+# Reserves at the end of each year, in billions of dollars
 reserves = pd.read_csv(DATA_URL + "reserves.csv")
+MEASURES = {"without gold": "reserves_bn", "with gold": "with_gold_bn"}
 
 # The year-end that we call year 0 for each country
 CRISES = {"Mexico": 1994, "Thailand": 1997, "Argentina": 2001, "Bolivia": 2025}
 
 
-def before_the_end(country, last_year, window=12):
+def before_the_end(country, last_year, measure, window=12):
     """Reserves in the years up to last_year, as a percent of their highest value."""
     d = reserves[reserves["country"] == country]
     d = d[(d["year"] >= last_year - window) & (d["year"] <= last_year)].copy()
     d["years_before"] = d["year"] - last_year                 # -12, ..., 0
-    d["percent"] = 100 * d["reserves_bn"] / d["reserves_bn"].max()
+    d["measure"], d["billions"] = measure, d[MEASURES[measure]]
+    d["percent"] = 100 * d["billions"] / d["billions"].max()
     return d
 
 
-paths = pd.concat([before_the_end(c, y) for c, y in CRISES.items()])
-paths[paths["years_before"] == 0].round(1)
+paths = pd.concat([before_the_end(c, y, m) for m in MEASURES for c, y in CRISES.items()])
+end = paths[paths["years_before"] == 0]
+end.pivot(index="country", columns="measure", values=["billions", "percent"]).round(1)
 ```
 
 ```{python}
 fig = px.line(
-    paths, x="years_before", y="percent", color="country", markers=True,
-    hover_name="country", hover_data={"year": True, "reserves_bn": ":.1f"},
+    paths, x="years_before", y="percent", color="country", facet_row="measure", markers=True,
+    hover_name="country", hover_data={"year": True, "billions": ":.1f", "measure": False},
     labels={"years_before": "Years before the end of the regime", "country": "",
-            "percent": "Reserves, percent of their highest value"},
+            "percent": "Percent of highest value"},
     title="Mexico lost most of its reserves in a year,<br>Bolivia over a decade",
 )
-fig.update_layout(yaxis_range=[0, 105], legend=dict(orientation="h", y=-0.2))
+for note in fig.layout.annotations:                  # "measure=with gold" becomes "Reserves with gold"
+    note.text = note.text.replace("measure=", "Reserves ")
+fig.update_yaxes(range=[0, 105])
+fig.update_layout(height=640, legend=dict(orientation="h", y=-0.14))
 fig
 ```
 
-**Sources.** Data: [World Bank, World Development Indicators, Total reserves minus gold (`FI.RES.XGLD.CD`)](https://data.worldbank.org/indicator/FI.RES.XGLD.CD), read on December 30, 2026.
+**Sources.** Data: World Bank, World Development Indicators, [total reserves minus gold (`FI.RES.XGLD.CD`)](https://data.worldbank.org/indicator/FI.RES.XGLD.CD) and [total reserves with gold (`FI.RES.TOTL.CD`)](https://data.worldbank.org/indicator/FI.RES.TOTL.CD), read on December 30, 2026. The World Bank series with gold misses the gold of Bolivia in 2025, so that value comes from the central bank ([Central Bank of Bolivia 2026b](https://www.bcb.gob.bo/webdocs/11_comunicados/5feb26%20CP%205%20RI%20%282%29.pdf)).
 Prepared file: [`data/appJ/reserves.csv`](https://github.com/quarcs-lab/macro102-site/blob/appendices-j-k/data/appJ/reserves.csv) (see the [data notes](https://github.com/quarcs-lab/macro102-site/blob/appendices-j-k/data/appJ/README.md)).
 
 **What to notice.**
 
-- Mexico held 25.1 billion dollars at the end of 1993 and 6.3 billion one year later, a fall of 75 percent.
-- Bolivia held 13.5 billion in 2014 and 0.6 billion in 2025, a fall of 96 percent. It took more than ten years. The central bank also owned gold worth about 3 billion at the end of 2025.
+- For Mexico, Thailand, and Argentina the two panels are almost the same, because their central banks owned little gold. Mexico held 25.1 billion dollars at the end of 1993 and 6.3 billion one year later, a fall of 75 percent. With gold the numbers are 25.3 and 6.4 billion.
+- **For Bolivia the measure changes the picture.** Without gold, reserves fell from 13.5 billion in 2014 to 0.6 billion in 2025, or by 96 percent. With gold they fell from 15.1 to 3.7 billion, or by 75 percent, and in 2025 they rose by 1.7 billion.
+- Most of that rise was a change in price. The central bank owned 22.5 tonnes of gold at the end of 2024 and 22.3 tonnes one year later, and the value went from 1.9 to 3.1 billion dollars ([Central Bank of Bolivia 2026c](https://www.bcb.gob.bo/webdocs/rendimiento_ingresion_inversion/INFORME%20RIN%20sep-dic%2025.pdf)).
 - Thailand still showed 69 percent of its peak at the end of 1997, and this number hides the problem. Its central bank had promised to deliver 23.4 billion dollars in the future. The published number did not show it ([Federal Reserve Bank of San Francisco 1997](https://www.frbsf.org/research-and-insights/publications/economic-letter/1997/11/lessons-from-thailand/)). Ask for reserves **net** of such promises.
 
-**Your turn.** Add Indonesia and South Korea to `CRISES`, with 1997 as the last year for both. Which one lost more reserves?
+**Your turn.** Add Indonesia and South Korea to `CRISES`, with 1997 as the last year for both. Which one lost more reserves, and does gold change the answer?
 
 <details><summary>Hint</summary>
 
-The file already holds both countries. At the end of 1997 South Korea kept 60 percent of its peak, against 91 percent in Indonesia.
+The file already holds both countries. At the end of 1997 South Korea kept 60 percent of its peak, against 91 percent in Indonesia. With gold the numbers are 60 and 90 percent, so the answer is the same.
 
 </details>
 
@@ -216,7 +229,7 @@ The symbols of the appendix are collected here. You do not need to learn them no
 | Symbol | Meaning | Section |
 |----|--------------------|----|
 | $CA$, $KA$, $FA$, $EO$ | current account, capital account, financial account, errors and omissions | J.3 |
-| $FX$, $\Delta FX$ | reserves in foreign money, and their change | J.3, J.7 |
+| $FX$, $\Delta FX$ | reserves in foreign money, and their change; in the data, with or without gold | J.3, J.7 |
 | $S$, $I$, $R$, $\bar{R}^w$ | national saving, investment, real interest rate at home and abroad | J.4 |
 | $f$ | risk premium; in Chapter 19 the letter $f$ was a stock of foreign assets | J.4 |
 | $RER$, $\bar{z}$, $\bar{c}$ | real exchange rate; position and slope of the trade line | J.4 |
@@ -439,7 +452,7 @@ Prepared file: [`data/appJ/mexico_1982.csv`](https://github.com/quarcs-lab/macro
 
 - **Mexico had a trade surplus.** Net exports of goods and services were +5.1 billion dollars. The current account was still −5.9 billion, because payments of interest and profits abroad took 12.0 billion.
 - **Net borrowing was close to zero.** Apart from direct investment and reserves, it was only 1.0 billion dollars, against 23.6 billion in 1981. The item is net. Banks still lent 9.6 billion in the first half of the year (Boughton 2001, p. 286), and from August they refused to renew their loans. Assets that Mexicans bought abroad are subtracted.
-- **Reserves and related items fell by 10.4 billion.** This item is wider than the stock of reserves of Fig. 1, which fell by 3.2 billion. It also counts emergency loans from the International Monetary Fund and other exceptional finance.
+- **Reserves and related items fell by 10.4 billion.** This item is wider than the stock of reserves of Fig. 1, which fell by 3.2 billion, with or without gold. It also counts emergency loans from the International Monetary Fund and other exceptional finance.
 - **Errors of −7.5 billion are large.** Money left the country without a record. Economists read such errors as a sign of **capital flight**, though they also contain honest mistakes.
 
 The last point shows why the accounts are useful even when they are imperfect. A deficit of 5.9 billion cannot explain a gap of 10.4 billion in reserves and emergency loans. Equation (1) forces us to ask where the rest went, and the answer points to residents who moved their savings abroad.
@@ -792,39 +805,42 @@ A country with much short-term debt and few reserves resembles a bank. The bank 
 
 ### Fig. 5: Short-term debt against reserves before two waves of crises
 
-**Goal.** Apply equation (5) to nine countries, one year before Latin America (1982) and East Asia (1997) fell into crisis.
+**Goal.** Apply equation (5) to nine countries, one year before Latin America (1982) and East Asia (1997) fell into crisis. We use both measures of reserves from Fig. 1.
 
 ```{python}
 debt = pd.read_csv(DATA_URL + "short_term_debt.csv")
 debt["case"] = debt["country"] + " " + debt["year"].astype(str)
-debt["group"] = "covered by reserves"
-debt.loc[debt["debt_to_reserves"] > 100, "group"] = "not covered"
+RATIOS = {"debt_to_reserves": "without gold", "debt_to_with_gold": "with gold"}
+ratios = debt.set_index("case")[list(RATIOS)].rename(columns=RATIOS).sort_values("without gold", ascending=False)
 # Equation (5) with a current account of zero: 1 - 100 / ratio, never below zero
-debt["must renew if CA = 0, percent"] = (100 * (1 - 100 / debt["debt_to_reserves"])).clip(lower=0).round(0)
-debt[["case", "debt_to_reserves", "must renew if CA = 0, percent"]].sort_values("debt_to_reserves", ascending=False)
+renew = (100 * (1 - 100 / ratios)).clip(lower=0)
+print("Not covered:", (ratios > 100).sum().to_dict())
+pd.concat({"debt, percent of reserves": ratios, "must renew if CA = 0, percent": renew}, axis=1).round(0)
 ```
 
 ```{python}
+bars = ratios.reset_index().melt(id_vars="case", var_name="measure", value_name="ratio")
 fig = px.bar(
-    debt.sort_values("debt_to_reserves"), x="debt_to_reserves", y="case", color="group",
-    orientation="h", hover_name="case", hover_data={"must renew if CA = 0, percent": True, "group": False},
-    color_discrete_map={"not covered": RUST, "covered by reserves": TEAL},
-    labels={"debt_to_reserves": "Short-term foreign debt, percent of reserves", "case": "", "group": ""},
-    title="Seven of nine countries owed more within<br>a year than they held in reserves",
+    bars, x="ratio", y="case", color="measure", barmode="group", orientation="h",
+    hover_name="case", hover_data={"ratio": ":.0f", "case": False},
+    color_discrete_map={"without gold": TEAL, "with gold": GOLD},
+    labels={"ratio": "Short-term foreign debt, percent of reserves", "case": "", "measure": "Reserves"},
+    title="Debt above reserves: seven of nine<br>countries without gold, six with gold",
 )
-fig.update_layout(yaxis=dict(categoryorder="total ascending"), legend=dict(orientation="h", y=-0.2))
+fig.update_layout(yaxis=dict(autorange="reversed"), height=560, legend=dict(orientation="h", y=-0.17))
 fig.add_vline(x=100, line=dict(color="black", dash="dash"))
 fig
 ```
 
-**Sources.** Data for 1981: [World Bank, World Development Indicators](https://data.worldbank.org/indicator/DT.DOD.DSTC.CD), short-term external debt (`DT.DOD.DSTC.CD`) and total reserves minus gold (`FI.RES.XGLD.CD`). Data for 1996: Corsetti, Pesenti, and Roubini (1998), [Table 36](https://ideas.repec.org/p/bdi/wptemi/td_343_98.html), short-term debt to foreign banks.
+**Sources.** Data for 1981: [World Bank, World Development Indicators](https://data.worldbank.org/indicator/DT.DOD.DSTC.CD), short-term external debt (`DT.DOD.DSTC.CD`) and total reserves without and with gold (`FI.RES.XGLD.CD`, `FI.RES.TOTL.CD`). Data for 1996: Corsetti, Pesenti, and Roubini (1998), [Table 36](https://ideas.repec.org/p/bdi/wptemi/td_343_98.html), short-term debt to foreign banks. We read their ratio as one without gold and add the gold ourselves, with the World Bank series.
 Prepared file: [`data/appJ/short_term_debt.csv`](https://github.com/quarcs-lab/macro102-site/blob/appendices-j-k/data/appJ/short_term_debt.csv). The two years use different definitions of debt, so compare countries within a year.
 
 **What to notice.**
 
-- Mexico owed six times its reserves in 1981. With a current account of zero, lenders had to renew 84 percent of the debt. With the deficit of 5.9 billion dollars of 1982, equation (5) gives 107 percent. Full renewal was not enough, and the country needed new loans.
-- South Korea, Indonesia, and Thailand all stood above 100 percent in 1996. These three countries received the largest programs of the International Monetary Fund in 1997.
-- The test is a warning sign and not a full explanation. All nine countries had a crisis, so this figure cannot show how often the sign gives a false alarm. Malaysia and the Philippines passed it, and their currencies still fell in 1997. Bolivia failed it in 1981, with a debt of three times its reserves. The deeper cause of its crisis was the budget and the printing of money ([Chapter 8](https://quarcs-lab.github.io/macro102-site/notebooks/ch08-inflation.html)).
+- Mexico owed six times its reserves in 1981. With a current account of zero, lenders had to renew 84 percent of the debt. With the deficit of 5.9 billion dollars of 1982, equation (5) gives 107 percent. Full renewal was not enough, and the country needed new loans. With gold the ratio is five, and the result is 104 percent, so the conclusion is the same.
+- **Bolivia is the one case in which gold changes the answer.** In 1981 its debt was 304 percent of reserves without gold and 71 percent of reserves with gold. Three quarters of its reserves were gold. It could pay its lenders only if it could sell this gold in time.
+- South Korea, Indonesia, and Thailand all stood above 100 percent in 1996, with both measures. These three countries received the largest programs of the International Monetary Fund in 1997.
+- The test is a warning sign and not a full explanation. All nine countries had a crisis, so this figure cannot show how often the sign gives a false alarm. Malaysia and the Philippines passed it, and their currencies still fell in 1997. In Bolivia the deeper cause was the budget and the printing of money, whatever the test says ([Chapter 8](https://quarcs-lab.github.io/macro102-site/notebooks/ch08-inflation.html)).
 
 **Your turn.** A country has short-term debt equal to 150 percent of its reserves. How much must it add to its reserves, in percent, to pass the test?
 
@@ -891,7 +907,7 @@ $$\frac{v}{1-v} \tag{6}$$
 
 The two percentages are close for small changes and far apart for large ones.
 
-**Bolivia in numbers.** On June 29, 2026, Bolivia gave up its fixed rate. The official price of the dollar went from 6.96 to 9.73 bolivianos per dollar ([Central Bank of Bolivia 2026](https://www.bcb.gob.bo/webdocs/conf-prensa/archivos/PP%20CONFERENCIA%2030%20JULIO.pdf)). The price of the dollar rose by 40 percent. The value of the boliviano fell from 14.4 to 10.3 cents, which is 28 percent.
+**Bolivia in numbers.** On June 29, 2026, Bolivia gave up its fixed rate. The official price of the dollar went from 6.96 to 9.73 bolivianos per dollar ([Central Bank of Bolivia 2026a](https://www.bcb.gob.bo/webdocs/conf-prensa/archivos/PP%20CONFERENCIA%2030%20JULIO.pdf)). The price of the dollar rose by 40 percent. The value of the boliviano fell from 14.4 to 10.3 cents, which is 28 percent.
 :::
 
 | $E$ falls by | The price of foreign money rises by |
@@ -1616,7 +1632,7 @@ One defensible answer is a managed float with an inflation target, once the budg
 
 - The **balance of payments** records every transaction twice. The current account, the capital account, and the errors therefore add up to the financial account, equation (1). A deficit is always paid by borrowing, by selling assets, or by losing reserves.
 - A deficit comes from **saving and investment**, equation (2), and the **real exchange rate** moves until trade agrees, equation (3). A budget deficit and an investment boom both cause a real appreciation. A rise in the risk premium does the opposite.
-- A deficit is dangerous when debt grows faster than income year after year, equation (4). It is also dangerous when the debt that falls due exceeds reserves and the current account, equation (5). Seven of our nine countries failed the second test one year before a wave of crises.
+- A deficit is dangerous when debt grows faster than income year after year, equation (4). It is also dangerous when the debt that falls due exceeds reserves and the current account, equation (5). Seven of our nine countries failed the second test one year before a wave of crises, or six if gold counts as reserves.
 - This book quotes the value of the home currency, $E$. If $E$ falls by half, the price of the dollar doubles, equation (6).
 - **Money has two sources**, equation (7). On a peg, new domestic credit leaves as reserves, one for one, if the demand for money does not change.
 - Every argument for a **fixed or flexible rate** has a condition. Appendix K puts these arguments into a model and shows what happens when a condition fails.
@@ -1629,7 +1645,9 @@ One defensible answer is a managed float with an inflation target, once the budg
 - Bleaney, M., and Francisco, M. (2007). Exchange Rate Regimes, Inflation and Growth in Developing Countries: An Assessment. *The B.E. Journal of Macroeconomics* 7(1), article 18. [doi:10.2202/1935-1690.1546](https://doi.org/10.2202/1935-1690.1546).
 - Boughton, J. M. (2001). [*Silent Revolution: The International Monetary Fund, 1979–1989*](https://imf.org/external/pubs/Ft/history/2001/ch07.pdf), chapter 7. International Monetary Fund.
 - Calvo, G. A., and Reinhart, C. M. (2002). Fear of Floating. *Quarterly Journal of Economics* 117(2), 379–408. [doi:10.1162/003355302753650274](https://doi.org/10.1162/003355302753650274).
-- Central Bank of Bolivia (2026). [Press conference of July 30, 2026](https://www.bcb.gob.bo/webdocs/conf-prensa/archivos/PP%20CONFERENCIA%2030%20JULIO.pdf) (in Spanish).
+- Central Bank of Bolivia (2026a). [Press conference of July 30, 2026](https://www.bcb.gob.bo/webdocs/conf-prensa/archivos/PP%20CONFERENCIA%2030%20JULIO.pdf) (in Spanish).
+- Central Bank of Bolivia (2026b). [Press release 5 of 2026, on international reserves](https://www.bcb.gob.bo/webdocs/11_comunicados/5feb26%20CP%205%20RI%20%282%29.pdf) (in Spanish).
+- Central Bank of Bolivia (2026c). [Report on operations with gold reserves, September to December 2025](https://www.bcb.gob.bo/webdocs/rendimiento_ingresion_inversion/INFORME%20RIN%20sep-dic%2025.pdf) (in Spanish).
 - Corsetti, G., Pesenti, P., and Roubini, N. (1998). [What Caused the Asian Currency and Financial Crisis?](https://ideas.repec.org/p/bdi/wptemi/td_343_98.html) Bank of Italy, Temi di discussione 343.
 - De Gregorio, J. (2007). [*Macroeconomía: Teoría y políticas*](https://docs.degregorio.cl/pdf/Macroeconomia.pdf). Pearson Educación.
 - Ghosh, A. R., Gulde, A.-M., Ostry, J. D., and Wolf, H. C. (1997). Does the Nominal Exchange Rate Regime Matter? NBER Working Paper 5874. [doi:10.3386/w5874](https://doi.org/10.3386/w5874).
