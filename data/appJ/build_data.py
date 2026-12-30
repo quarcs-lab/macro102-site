@@ -1,21 +1,44 @@
-"""Data of Appendix J. Rebuilds regimes_fx.csv from the data of Chapter 20 and checks the other files.
+"""Data of Appendix J. Rebuilds reserves.csv, short_term_debt.csv and regimes_fx.csv, and checks the identities.
 
 usage: python build_data.py      (run it anywhere; it finds the files next to itself)
 
-The World Bank series in reserves.csv, mexico_1982.csv and short_term_debt.csv were read from the World Bank API
-on December 30, 2026 (see README.md); this script does not download them again.
+The World Bank series (../appK/world_bank.csv, mexico_1982.csv and the debts below) were read from the World Bank
+API on December 30, 2026 (see README.md); this script does not download them again.
 """
 import csv
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NAMES = {"BOL": "Bolivia", "ECU": "Ecuador", "HKG": "Hong Kong", "JPN": "Japan"}
+# Short-term foreign debt at the end of 1981, billions of dollars (World Bank, DT.DOD.DSTC.CD)
+DEBT_1981 = [("MEX", 24.983), ("ARG", 12.921), ("BRA", 15.352), ("BOL", 0.303)]
+# Short-term debt to foreign banks at the end of 1996, percent of reserves (Corsetti, Pesenti and Roubini 1998, Table 36)
+DEBT_1996 = [("KOR", 213), ("IDN", 181), ("THA", 169), ("PHL", 77), ("MYS", 47)]
 SUCRES = 25000.0                                   # sucres per dollar when Ecuador adopted the dollar in 2000
 
 
 def read(path):
     with open(os.path.join(HERE, path), newline="") as f:
         return list(csv.DictReader(f))
+
+
+def reserves_and_debt():
+    bank = [r for r in read("../appK/world_bank.csv") if r["reserves_bn"]]
+    names = {r["iso3"]: r["country"] for r in bank}
+    with open(os.path.join(HERE, "reserves.csv"), "w", newline="") as f:
+        out = csv.writer(f, lineterminator="\n")
+        out.writerow(["iso3", "country", "year", "reserves_bn"])
+        out.writerows([r["iso3"], r["country"], r["year"], r["reserves_bn"]] for r in bank)
+    stock = {(r["iso3"], r["year"]): float(r["reserves_bn"]) for r in bank}
+    with open(os.path.join(HERE, "short_term_debt.csv"), "w", newline="") as f:
+        out = csv.writer(f, lineterminator="\n")
+        out.writerow(["iso3", "country", "year", "short_debt_bn", "reserves_bn", "debt_to_reserves", "source"])
+        for iso3, bn in DEBT_1981:
+            held = stock[iso3, "1981"]
+            out.writerow([iso3, names[iso3], 1981, bn, held, round(100 * bn / held, 1), "World Bank WDI"])
+        for iso3, ratio in DEBT_1996:
+            out.writerow([iso3, names[iso3], 1996, "", "", ratio, "Corsetti, Pesenti and Roubini (1998), Table 36"])
+    print(f"reserves.csv: {len(bank)} rows")
 
 
 def regimes():
@@ -48,5 +71,6 @@ def checks():
 
 
 if __name__ == "__main__":
+    reserves_and_debt()
     regimes()
     checks()

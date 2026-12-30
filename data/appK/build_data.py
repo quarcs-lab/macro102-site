@@ -1,8 +1,8 @@
-"""Data of Appendix K, from files that are already in this repository and a few World Bank values.
+"""Data of Appendix K, from files that are already in this repository.
 
 usage: python build_data.py      (run it anywhere; it finds the files next to itself)
 
-The World Bank values below were read from the World Bank API on December 30, 2026 (see README.md).
+world_bank.csv holds the World Bank series, read from its API on December 30, 2026 (see README.md).
 """
 import os
 
@@ -11,9 +11,6 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 COUNTRIES = ["ARG", "BOL", "CHL", "IDN", "KOR", "MEX", "MYS", "PHL", "THA"]
 FIRST, LAST = 1979, 2025
-
-# Reserves of Chile, gold included, billions of current U.S. dollars, 1979-1992 (FI.RES.TOTL.CD)
-CHILE = [2.719, 4.128, 3.890, 2.597, 2.036, 2.303, 2.450, 3.053, 3.381, 3.909, 4.331, 6.784, 7.700, 9.790]
 
 # Short-term foreign debt in percent of reserves at the end of the year before the crisis. The World Bank gives the
 # debt in dollars (DT.DOD.DSTC.CD); for East Asia the ratio is in Corsetti, Pesenti and Roubini (1998), Table 36.
@@ -31,12 +28,8 @@ def crises():
     names = gmd.drop_duplicates("iso3").set_index("iso3")["country"]
     table = gmd[gmd["variable"].isin(["growth", "govdef_GDP", "USDfx"])]
     table = table.pivot(index=["iso3", "year"], columns="variable", values="value")
-    ca = read("../ch20/current_account_imf.csv").set_index(["iso3", "year"])["ca_gdp"]
-    reserves = read("../appJ/reserves.csv").set_index(["iso3", "year"])["reserves_bn"]
-    chile = pd.Series(CHILE, index=[("CHL", 1979 + i) for i in range(len(CHILE))])
-    reserves = pd.concat([reserves.drop(("CHL", 1981)), chile])
-    reserves.index = pd.MultiIndex.from_tuples(reserves.index, names=["iso3", "year"])
-    table = table.join(ca).join(reserves.rename("reserves_bn")).reset_index()
+    bank = read("world_bank.csv").set_index(["iso3", "year"])
+    table = table.join(bank[["reserves_bn", "ca_gdp"]]).reset_index()
     table["country"] = table["iso3"].map(names)
     table["E"] = (1 / table["USDfx"]).map(lambda x: float(f"{x:.5g}"))
     table = table.rename(columns={"govdef_GDP": "balance_gdp", "USDfx": "per_usd"})
@@ -45,14 +38,14 @@ def crises():
     columns = ["iso3", "country", "year", "reserves_bn", "ca_gdp", "growth", "balance_gdp", "per_usd", "E"]
     table[columns].sort_values(["iso3", "year"]).to_csv(os.path.join(HERE, "crises.csv"), index=False)
     print("crises.csv:", len(table), "rows")
-    return reserves
+    return bank["reserves_bn"]
 
 
 def debt(reserves):
     old = read("../appJ/short_term_debt.csv").set_index(["iso3", "year"])
     rows = [[i, y, round(old.loc[(i, y), "debt_to_reserves"], 0), old.loc[(i, y), "source"]] for i, y in APPJ]
     for (i, y), bn in WORLD_BANK_DEBT.items():
-        rows.append([i, y, round(100 * bn / reserves[(i, y)], 0), "World Bank, DT.DOD.DSTC.CD and FI.RES.TOTL.CD"])
+        rows.append([i, y, round(100 * bn / reserves[(i, y)], 0), "World Bank, DT.DOD.DSTC.CD and FI.RES.XGLD.CD"])
     out = pd.DataFrame(rows, columns=["iso3", "year", "debt_to_reserves", "source"]).sort_values(["iso3", "year"])
     out.to_csv(os.path.join(HERE, "short_term_debt.csv"), index=False)
     print(out.to_string())
