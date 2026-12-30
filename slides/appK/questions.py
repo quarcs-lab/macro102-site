@@ -165,7 +165,7 @@ QUESTIONS = [
         "title": "The same economy, with trust and with fear",
         "text": "Demand is 3 percent below normal. The government gives up its fixed rate if output falls by more than 5 percent.",
         "predict": "Does the fixed rate survive if people trust it? And if they fear a loss of 5 percent?",
-        "do": "Run the cell. Then move **δ**, the loss that people fear, to 0 and to 8.",
+        "do": "Run the cell. Then move **delta**, the loss that people fear, to 0 and to 8.",
         "look": "When does the same economy have two possible futures?",
         "more": "Move **a** to −7. Can trust still save the fixed rate?",
         "code": "pm.defend_or_quit().plot()",
