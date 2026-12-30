@@ -89,7 +89,7 @@ QUESTIONS = [
     },
     {
         "title": "A tougher central bank",
-        "text": "An oil shock adds 2 points to inflation in Islandia. With m = 0.5, the country loses 2 percent of the output of one year, all years together.",
+        "text": "An oil shock adds 2 points to inflation in Islandia, the country of the book. With m = 0.5, it loses 2 percent of the output of one year in all.",
         "predict": "The central bank now reacts twice as strongly: m = 1. Is the loss of all years smaller, equal, or larger?",
         "do": "Move the slider **m** from 0.5 to 1. Read the text above the graph.",
         "look": "Compare the first year with all years. What does the tougher bank change?",
@@ -115,7 +115,7 @@ QUESTIONS = [
                 '        labels={"x": "Output gap, percent", "y": "Effect on prices, before its weight, percent"})',
         "section": "H.7",
         "minutes": 3.5,
-        "note": "The formula is the one of the last slide. The vertical axis shows the term before its weight in the equation, so compare the two sides and do not read the numbers as inflation. "
+        "note": "The formula is the one of the slide with the second model. The vertical axis shows the term before its weight in the equation, so compare the two sides and do not read the numbers as inflation. "
                 "Students move the mouse over the line, or touch it on a phone.",
     },
     {

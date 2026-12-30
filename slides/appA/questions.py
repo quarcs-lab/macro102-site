@@ -61,7 +61,7 @@ DECK = {
 QUESTIONS = [
     {
         "title": "The same cell, three times",
-        "text": "The first cell stores an income of 100. The second cell raises this income by 10 percent, and prints it.",
+        "text": "The first cell stores an income of 100. The second cell raises this income by 10 percent, and prints it. In Python, a star means \"times\".",
         "predict": "You run the first cell once, and the second cell three times. What is the last number: 110, 130, or 133.1?",
         "do": "Do it. Look at the number in brackets beside the cell each time.",
         "look": "The words in the second cell never change. What decides its result?",
@@ -125,8 +125,9 @@ QUESTIONS = [
         "do": "Run the cell. Then write **1970** in the place of 2023, and run it again.",
         "look": "Divide the income of 2023 by the one of 1970, for both regions. What can this comparison of countries hide?",
         "more": "Compare Sub-Saharan Africa and South Asia in 1970. Then try **1980** and **1990**. When did South Asia pass?",
-        "code": 'table = pm.data("growth").merge(pm.data("groups"), on="country")\n'
-                'one_year = table[table["year"] == 2023]\n'
+        "code": 'table = pm.data("growth").merge(pm.data("groups"), on="country")   # incomes and regions\n'
+                'one_year = table[table["year"] == 2023]                            # keep one year\n'
+                '# the income of the country in the middle, for each region\n'
                 'one_year.groupby("region")["gdp_per_person"].median().sort_values()',
         "section": "A.6.3",
         "minutes": 4,
@@ -158,9 +159,9 @@ QUESTIONS = [
         "more": "Write **2005**. Which surprise do you see, and do you believe it?",
         "code": 'table = pm.data("growth")\n'
                 'wide = table.pivot(index="country", columns="year", values="gdp_per_person")\n'
-                'start, end = 2000, 2023\n'
+                'start, end = 2000, 2023     # the first and the last year\n'
                 'growth = ((wide[end] / wide[start]) ** (1 / (end - start)) - 1) * 100\n'
-                'growth.nlargest(10).round(1)',
+                'growth.nlargest(10).round(1)     # the ten largest numbers, in percent a year',
         "section": "A.7",
         "minutes": 4,
         "note": "The second line makes a wide table: one row for each country, and one column for each year. The fourth line is our formula, for all countries at once. "
@@ -176,7 +177,7 @@ QUESTIONS = [
         "open": True,
         "code": ['country = "Peru"\nimport plotly.express as px\ntable = pm.data("growth")\n'
                  'y = table[table["country"] == country].set_index("year")["gdp_per_person"].loc[1990:]',
-                 'rates = y.pct_change() * 100\ng = ((y[2023] / y[1990]) ** (1 / 33) - 1) * 100\n'
+                 'rates = y.pct_change() * 100     # the growth rate of each year\ng = ((y[2023] / y[1990]) ** (1 / 33) - 1) * 100\n'
                  'print(country, "from", y[1990], "to", y[2023], "dollars")\n'
                  'print("average of the yearly rates:", round(rates.mean(), 1))\nprint("our formula:", round(g, 1))',
                  'px.line(table[table["country"].isin([country, "United States"])],\n'

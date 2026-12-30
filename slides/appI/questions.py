@@ -15,6 +15,7 @@ DECK = {
              "Islandia is the imaginary country of the book.",
     "sections": {
         "I.1": ("From Chapter 15 to an estimated model", "i.1-from-chapter-15-to-an-estimated-model"),
+        "I.2": ("Setup", "i.2-setup"),
         "I.3": ("The model, equation by equation", "i.3-the-model-equation-by-equation"),
         "I.4": ("Reading the model file with care", "i.4-reading-the-model-file-with-care"),
         "I.5": ("Solving the model", "i.5-solving-the-model-and-the-impulse-response-function"),
@@ -70,9 +71,9 @@ QUESTIONS = [
         "title": "Two programs, two answers",
         "text": "Costs rise by 1 percent, and 90 percent of this is left in the next quarter. "
                 "Inflation is 0.997 times the inflation of the next quarter, plus 0.025 times the costs.",
-        "predict": "Program A says that inflation rises by 0.243 points today, and program B says 0.025. Which one do you believe?",
-        "do": "The cell puts the answer of B into the equation. Run it. Then write **0.243** in the first line.",
-        "look": "What does the residual tell you? Why are the two answers so different?",
+        "predict": "Program A says that inflation rises by 0.243 points today, and B says 0.025. Which one do you believe?",
+        "do": "Run the cell: it puts the answer of B into the equation. Then write **0.243** in the first line.",
+        "look": "The residual is the gap between the two numbers. Why are A and B so far apart?",
         "more": "Write 0.5 for **left_over**, and find the right answer.",
         "code": 'answer = 0.025        # inflation today, in points\n'
                 'left_over = 0.9       # the share that is left in the next quarter\n'
@@ -127,7 +128,7 @@ QUESTIONS = [
         "title": "People with habits",
         "text": "The central bank surprises with 1 point, and the rate fades slowly. "
                 "Without habits, consumption falls most at once, by almost 1 percent.",
-        "predict": "Now habits are strong. Is the largest fall smaller or larger? Does it come at once, after a year, or after three years?",
+        "predict": "Now habits are strong: people compare with the last quarter. Is the largest fall smaller or larger? Does it come at once, after a year, or after three years?",
         "do": "Run the cell. Then write **0.71** for **habit**.",
         "look": "The interest rate is highest in quarter 1. Why does consumption still fall after that?",
         "more": "Write 0.4, and then 0.9. What happens to the quarter of the largest fall?",

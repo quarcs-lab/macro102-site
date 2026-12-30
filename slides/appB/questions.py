@@ -26,15 +26,18 @@ DECK = {
         "B.4.1": ("A snapshot across all countries", "b.4.1-a-snapshot-across-all-countries"),
         "B.5": ("IMF: imfp", "b.5-imf-imfp"),
         "B.6": ("SDMX: one library for many agencies", "b.6-sdmx-one-library-for-many-agencies-sdmx1"),
+        "B.6.1": ("The same code for another agency", "b.6.1-the-same-code-for-another-agency"),
         "B.7": ("Eurostat: the eurostat package", "b.7-eurostat-the-eurostat-package"),
         "B.8": ("DBnomics: one door to many providers", "b.8-dbnomics-one-door-to-many-providers"),
         "B.9": ("Reading data files straight from the web", "b.9-reading-data-files-straight-from-the-web"),
         "B.9.1": ("The Penn World Table", "b.9.1-the-penn-world-table"),
         "B.9.2": ("The Maddison Project Database", "b.9.2-the-maddison-project-database"),
         "B.9.3": ("Our World in Data", "b.9.3-our-world-in-data"),
+        "B.9.4": ("This book's own data files", "b.9.4-this-books-own-data-files"),
         "B.10": ("One number, many sources", "b.10-putting-it-together-one-number-many-sources"),
         "B.11": ("Good habits and going further", "b.11-good-habits-and-going-further"),
         "B.11.1": ("Keep a copy and record your sources", "b.11.1-keep-a-copy-and-record-your-sources"),
+        "B.11.2": ("When a download fails", "b.11.2-when-a-download-fails"),
         "B.11.3": ("Common errors and how to fix them", "b.11.3-common-errors-and-how-to-fix-them"),
     },
     "sources": [
@@ -55,7 +58,7 @@ QUESTIONS = [
                 "The Maddison Project has 15,205 for the same population.",
         "predict": "You divide GDP by 15,205. Does Python print about 2,990, about 3, or an error message?",
         "do": "Run the cell. Then write **15205** in the place of 16.069, and run it again.",
-        "look": "Which of the two results is GDP per person in dollars? How do you repair the other one?",
+        "look": "What does your result tell you about the unit of each population?",
         "more": "Write both populations in the same unit. By how many people do they differ?",
         "code": "gdp = 48054           # real GDP of Zimbabwe in 2022, in millions of dollars\n"
                 "population = 16.069   # the number of the Penn World Table\n"
@@ -63,7 +66,8 @@ QUESTIONS = [
         "section": "B.1.2",
         "minutes": 3.5,
         "note": "Say nothing about the units of the two populations: students have to find them. A hint for a quiet room: "
-                "can a country with a GDP of 48,054 million dollars have 16 people? The cell shows the value of its last line.",
+                "can a country with a GDP of 48,054 million dollars have 16 people? The cell shows the value of its last line. "
+                "After the test, ask: how do you get dollars for each person from the second line?",
     },
     {
         "title": "The highest month, or the year?",
@@ -74,7 +78,7 @@ QUESTIONS = [
         "more": "Write **\"Germany\"** as the country. How large is the difference between max and mean there?",
         "code": 'country = "United States"\n'
                 "months = pm.facts.unemployment_rate(country, start=2020, end=2021).data[country]\n"
-                'months.loc["2020"].max()',
+                'months.loc["2020"].max()    # one number for the twelve months of 2020',
         "section": "B.3.1",
         "minutes": 3.5,
         "note": "The table months has one row for each month of 2020 and 2021. The part .loc[\"2020\"] keeps the twelve months of 2020, "
@@ -87,12 +91,13 @@ QUESTIONS = [
         "do": "Run the cell: it searches for Korea. Then write **Guinea** in the place of Korea.",
         "look": "Your program takes the first country of the list. What goes wrong, and what is safer than a name?",
         "more": "Search for **Niger**, and then for **Dominica**. Who comes along?",
-        "code": 'countries = pm.data("country list")\n'
-                'found = countries["country"].str.contains("Korea")\n'
+        "code": 'word = "Korea"\n'
+                'countries = pm.data("country list")\n'
+                'found = countries["country"].str.contains(word)    # yes or no for each country\n'
                 'countries[found][["country", "code"]]',
         "section": "B.4",
         "minutes": 3,
-        "note": "The second line asks each name: do you contain this word? The third line keeps the rows with the answer yes. "
+        "note": "The third line asks each name: do you contain this word? The last line keeps the rows with the answer yes. "
                 "Let students write the names of the countries that they expect before they run the cell.",
     },
     {
@@ -115,34 +120,35 @@ QUESTIONS = [
         "title": "Turn the exchange rate around",
         "text": "In July 2008, one euro cost 1.58 dollars, the most since 1999. Another website shows the same data the other way: euros for one dollar.",
         "predict": "There, is July 2008 the highest point, the lowest point, or a point in the middle?",
-        "do": "Run the cell. Then delete **1 /** in the second line, and run it again.",
+        "do": "Run the cell. Then delete **1 /** in the third line, and run it again.",
         "look": "A line goes up. What must you know before you say that the euro becomes stronger?",
         "more": "Write **\"Japan\"** in the place of Euro area, with 1 / and without it. When was the yen strongest?",
-        "code": 'euros = pm.facts.currency_value("Euro area", start=1999).data["Euro area"]   # euros for one dollar\n'
+        "code": 'place = "Euro area"\n'
+                'euros = pm.facts.currency_value(place, start=1999).data[place]   # euros for one dollar\n'
                 "rate = 1 / euros\n"
                 'print("Highest:", rate.idxmax().strftime("%B %Y"), "at", round(rate.max(), 4))\n'
                 'print("Lowest: ", rate.idxmin().strftime("%B %Y"), "at", round(rate.min(), 4))',
         "section": "B.6",
         "minutes": 3.5,
         "note": "The library stores euros for one dollar, so 1 / euros is dollars for one euro. The function idxmax gives the month of the highest value. "
-                "For Japan, students change the name twice in the first line. The word euros is then only a name for yen.",
+                "For Japan, students change the first line. The word euros is then only a name for yen.",
     },
     {
         "title": "South Korea went up. And Japan?",
-        "text": "Output per worker in South Korea was 22 percent of the one in the United States in 1980, and 69 percent in 2023. Japan was at 59 percent in 1980.",
+        "text": "GDP per worker in South Korea was 22 percent of the one in the United States in 1980, and 69 percent in 2023. Japan was at 59 percent in 1980.",
         "predict": "Where was Japan in 2023: at about 85, about 70, or about 55 percent?",
         "do": "Run the cell. Then write **Japan** in the place of South Korea.",
-        "look": "Output per worker in Japan is higher than in 1980. How can its percentage still be lower?",
+        "look": "Your number compares two countries. What can change it, even when nothing changes in Japan?",
         "more": "Add 1990 and 1996 to the list of years. When was Japan closest to the United States?",
         "code": 'penn = pm.data("accounting")                    # the Penn World Table, one row for each country and year\n'
-                'penn["per_worker"] = penn["output"] / penn["workers"]\n'
+                'penn["per_worker"] = penn["output"] / penn["workers"]    # output is real GDP\n'
                 'wide = penn.pivot(index="year", columns="country", values="per_worker")\n'
-                'relative = 100 * wide["South Korea"] / wide["United States"]\n'
+                'relative = 100 * wide["South Korea"] / wide["United States"]    # United States = 100\n'
                 "relative.loc[[1980, 2023]].round(0)",
         "section": "B.9.1",
         "minutes": 4,
-        "note": "These are the steps of the last slides: output divided by workers, then divided by the United States of the same year. "
-                "The function pivot makes a wide table, with one column for each country. Output and workers are both in millions, "
+        "note": "These are the steps of the last slides: GDP divided by workers, then divided by the United States of the same year. "
+                "The function pivot makes a wide table, with one column for each country. GDP and workers are both in millions, "
                 "so the ratio is in dollars for each worker.",
     },
     {
@@ -158,7 +164,7 @@ QUESTIONS = [
                 '    "Penn World Table": [55171, 59466, 71080], "Maddison": [45886, 49267, 58487]}, index=[2000, 2010, 2022])\n'
                 "first = 2000\n"
                 "last = 2022\n"
-                "growth = 100 * ((table.loc[last] / table.loc[first]) ** (1 / (last - first)) - 1)\n"
+                "growth = 100 * ((table.loc[last] / table.loc[first]) ** (1 / (last - first)) - 1)   # percent a year\n"
                 "growth.round(2)",
         "section": "B.10",
         "minutes": 4,

@@ -52,7 +52,7 @@ QUESTIONS = [
                 "By December 2010, it was much higher in both countries.",
         "predict": "Where was the rise larger: in Spain, in Iceland, or does it depend on how you measure it?",
         "do": "Run the cell: it gives the rise in points. Then change the last line to `100 * (after - before) / before`.",
-        "look": "Two newspapers name two different countries. Can both be right?",
+        "look": "A newspaper wants to name the country with the larger rise. What do you answer?",
         "more": "Write **\"Greece\"** in the place of Iceland. Is it the same story?",
         "code": 'rates = pm.facts.unemployment_rate(["Spain", "Iceland"], start=2007, end=2010).data\n'
                 'before, after = rates.iloc[0], rates.iloc[-1]\n'
@@ -60,7 +60,8 @@ QUESTIONS = [
         "section": "C.2",
         "minutes": 3.5,
         "note": "The word before is the first month, January 2007, and after is the last month, December 2010. "
-                "Students change only the last line. Help them with the brackets.",
+                "Students change only the last line. Help them with the brackets. "
+                "Under the two numbers, the cell prints the word dtype. It says how the computer stores them, and nobody needs it.",
     },
     {
         "title": "Two periods of growth in Botswana",
@@ -83,9 +84,9 @@ QUESTIONS = [
                 "The quick rule gives a saver a real interest rate of −164.2 percent.",
         "predict": "How much of its value did the money lose: about half, almost all, or more than all?",
         "do": "Run the cell. Then write the numbers of the United States: **i, pi = 5.0, 3.0**.",
-        "look": "Can a saver lose more than 100 percent? Why does the rule work for the United States?",
+        "look": "Which of the two numbers do you trust in each country, and why?",
         "more": "Write 95.8 and 133.5: Argentina in 2023. How large is the error?",
-        "code": 'i, pi = 55.7, 219.9\n\n'
+        "code": 'i, pi = 55.7, 219.9          # the interest rate, and inflation\n\n'
                 'quick = i - pi\n'
                 'exact = 100 * ((1 + i / 100) / (1 + pi / 100) - 1)\n'
                 'print(f"quick rule: {quick:.1f} percent    exact: {exact:.1f} percent")',
@@ -99,7 +100,7 @@ QUESTIONS = [
         "text": "Output per person is the cube root of capital per person. Country A has a capital of 1. Country B has 64, "
                 "and 4 times the output. Both get one small new machine.",
         "predict": "How many times as much does it bring in A as in B: 4, 16, or 64?",
-        "do": "Run the cell: it gives the extra output for each unit of new capital. Then write **k = 64**, and compare.",
+        "do": "Run the cell: the slope in A. Then write **k = 64** for B. Divide the first number by the second.",
         "look": "Why does the same machine bring so little in B?",
         "more": "With k = 1, write h = 10. Why is the result smaller?",
         "code": 'def output(k):\n    return k ** (1 / 3)\n\n'
@@ -108,7 +109,7 @@ QUESTIONS = [
                 '(output(k + h) - output(k)) / h',
         "section": "C.7.2",
         "minutes": 3.5,
-        "note": "The number h is very small, so the result is the slope of the curve at k. "
+        "note": "The number h is very small, so the result is the slope of the curve at k: the extra output for each unit of new capital. "
                 "Check on the board that the cube root of 64 is 4, because 4 times 4 times 4 is 64.",
     },
     {
@@ -117,9 +118,9 @@ QUESTIONS = [
                 "Each month, 90 percent of the gap of the month before is still there.",
         "predict": "After how many months is the gap below 5 points: 5, 7, or 12?",
         "do": "Run the cell. Then write **a = 0.8**, and run it again.",
-        "look": "In the first month, the gap falls by 1 point. Why does it not fall by 1 point in every month?",
+        "look": "By how much does the gap fall in the first month, and in the last one? Why?",
         "more": "Write a = 1.1, and then a = -0.5. What happens to the gap?",
-        "code": 'a = 0.9\ngap = 10\n'
+        "code": 'a = 0.9          # the part of the gap that is still there one month later\ngap = 10\n'
                 'for month in range(1, 13):\n'
                 '    gap = a * gap\n'
                 '    print(month, round(gap, 2))',
@@ -147,10 +148,10 @@ QUESTIONS = [
         "text": "A bond pays 100 dollars once, at the end. The interest rate rises from 2 to 6 percent. "
                 "A bond that pays in 10 years then loses 32 percent of its value.",
         "predict": "How much does a bond lose that pays in 30 years: about 30, 50, or 70 percent?",
-        "do": "Run the cell. Then write **years = 30**, and run it again. Compare the two prices.",
-        "look": "Both bonds pay 100 dollars. Why is the long one more sensitive?",
+        "do": "Run the cell. Then write **years = 30**, and run it again. What part of the price is lost?",
+        "look": "Both bonds pay 100 dollars. What do the 20 more years change, and why?",
         "more": "Write years = 100. What is left of the price?",
-        "code": 'years = 10\n'
+        "code": 'years = 10          # the years until the bond pays\n'
                 'for rate in [0.02, 0.06]:\n'
                 '    price = 100 / (1 + rate) ** years\n'
                 '    print(rate, round(price, 1))',
