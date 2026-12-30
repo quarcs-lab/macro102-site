@@ -1,6 +1,6 @@
 # Intermediate Macroeconomics
 
-*An Interactive Data Science Approach*: interactive Python notebooks, one per chapter, that run in Google Colab.
+*An Interactive Python Approach*: interactive Python notebooks, one per chapter, that run in Google Colab.
 
 - Website: https://quarcs-lab.github.io/macro102-site/
 - Author: Carlos Mendez
@@ -51,7 +51,7 @@
 
 | Path | What it holds |
 |---|---|
-| `images/book-cover-intermediate-macroeconomics.webp`, `images/book-cover-intermediate-macroeconomics-thumbnail.webp` | Current portrait cover and landscape thumbnail with the title of December 30, 2026 (*Intermediate Macroeconomics: An Interactive Data Science Approach*), optimized for the web. The other `book-cover-*` files are the covers with the earlier title. |
+| `images/book-cover-intermediate-macroeconomics.webp`, `images/book-cover-intermediate-macroeconomics-thumbnail.webp` | Current portrait cover and landscape thumbnail with the title of December 30, 2026 (*Intermediate Macroeconomics: An Interactive Python Approach*), optimized for the web. The other `book-cover-*` files are the covers with the earlier title. |
 | `notebooks/` | The chapter notebooks (`.ipynb`, saved with outputs). Open them in Colab. |
 | `src/` | The source of each notebook (`.qmd`). The notebook is generated from it, so edit the source, not the `.ipynb`. |
 | `data/chNN/` | The CSV files each notebook reads, plus a `README.md` with sources and a `build_data.py` that rebuilds the wider files. |
