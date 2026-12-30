@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf-8"><title>Title check</title>
+<style>body{margin:0;background:#334155;color:#fff;font:13px sans-serif}#g{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding:5px}.b{position:relative;aspect-ratio:16/9;overflow:hidden}</style>
+<div id="g"></div><pre id="r"></pre>
+<script>
+var p=new URLSearchParams(location.search),B=p.get("branch"),D=p.get("d").split(","),SZ=(p.get("sizes")||"1280x720").split(","),g=document.getElementById("g"),r=document.getElementById("r"),
+wait=function(ms){return new Promise(function(f){setTimeout(f,ms)})};
+function room(b){var h=document.createElement("div");h.style.cssText="position:absolute;inset:0";b.appendChild(h);return h.attachShadow({mode:"closed"})}
+function hit(a,b){return a.width&&b.width&&a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom}
+async function one(k,core,size){
+ var W=+size.split("x")[0],H=+size.split("x")[1],b=document.createElement("div");b.className="b";b.style.aspectRatio=W+"/"+H;g.appendChild(b);
+ var f=document.createElement("iframe");f.style.cssText="border:0;transform-origin:0 0;width:"+W+"px;height:"+H+"px;transform:scale("+b.clientWidth/W+")";
+ f.src="/quarcs-lab/macro102-site/"+B+"/slides/"+k+"/index.html"+(core?"?core":"");room(b).appendChild(f);
+ await new Promise(function(o){f.onload=o});var w=f.contentWindow;while(!(w.Reveal&&w.Reveal.isReady()))await wait(100);await wait(400);
+ var out=[],d=w.document,n=d.querySelector(".deck-doors"),A=n?[].slice.call(n.querySelectorAll("a")):[];
+ if(!n||n.hidden||!n.getBoundingClientRect().height)out.push("no buttons");
+ var T=A.map(function(a){return a.textContent}).join("|"),want="Class notebook \u2197|"+(core?"Full slide deck":"Class slides");if(T!==want)out.push("text "+T);
+ if(A[0]&&!A[0].href.endsWith("/slides/"+k+"/"+k+"-class-notebook.ipynb"))out.push("notebook "+A[0].href);
+ if(A[1]&&/[?]core$/.test(A[1].href)===core)out.push("other "+A[1].href);
+ var other=[].slice.call(d.querySelectorAll(".slide-number,.slide-menu-button,.slide-chalkboard-buttons,.reveal .controls button")).filter(function(e){return w.getComputedStyle(e).display!="none"&&w.getComputedStyle(e).visibility!="hidden"});
+ A.forEach(function(a){var q=a.getBoundingClientRect();if(q.left<0||q.right>W||q.bottom>H||q.height<44)out.push("box "+Math.round(q.left)+","+Math.round(q.right)+","+Math.round(q.height));other.forEach(function(e){if(hit(q,e.getBoundingClientRect()))out.push("over "+e.className)})});
+ var m=w.Reveal.getSlideBackground(d.getElementById("title-slide")).querySelector(".slide-background-content").getBoundingClientRect(),q=A[0]?A[0].getBoundingClientRect():{top:0};
+ if(W/H>1.7&&m.bottom>q.top)out.push("map under buttons");
+ var total=w.Reveal.getTotalSlides();w.Reveal.next();await wait(50);if(n&&!n.hidden)out.push("buttons on slide 2");
+ w.Reveal.prev();await wait(50);if(n&&n.hidden)out.push("not back");
+ return k+(core?" class ":" full ")+size+": "+total+" slides "+(out.length?"WRONG "+out.join("; "):"ok")}
+(async function(){var J=[];D.forEach(function(k){SZ.forEach(function(s){[true,false].forEach(function(c){J.push([k,c,s])})})});var L=[],i=0;
+ await Promise.all([0,1,2,3,4,5].map(async function(){while(i<J.length){var j=J[i++];L.push(await one.apply(null,j).catch(function(e){return j+" ERROR "+e}))}}));
+ r.textContent=L.sort().join("\n")+"\nWRONG: "+L.filter(function(x){return !/ ok$/.test(x)}).length+" of "+L.length+"\nALL DONE"})();
+</script>
