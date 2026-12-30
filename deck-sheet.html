@@ -5,22 +5,23 @@
        from, n   the slides to show (a grid of live slides)
        at        or a list of slides, at=3,12,40
        core      add &core to see the class version
-       report    add &report=1 to walk through every slide and list what does not fit or was not drawn -->
+       report    add &report=1 to walk through every slide and list what does not fit or was not drawn.
+                 Several decks at once: deck=<branch>/slides/ch04,<branch>/slides/ch04!core (!core: the class version).
+                 It ends with ALL DONE. -->
 <meta charset="utf-8"><title>Deck sheet</title>
 <style>body{margin:0;background:#334155;font:13px sans-serif;color:#fff}#g{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:6px}
 .b{position:relative;aspect-ratio:16/9;overflow:hidden;background:#000}.b iframe{width:1280px;height:720px;border:0;transform-origin:0 0}
 .b i{position:absolute;right:4px;top:2px;background:#e67e22;padding:0 4px}pre{padding:10px;white-space:pre-wrap}</style>
 <div id="g"></div><pre id="r"></pre>
 <script>
-var p=new URLSearchParams(location.search),url="/quarcs-lab/macro102-site/"+p.get("deck")+"/index.html"+(p.has("core")?"?core":""),
+var p=new URLSearchParams(location.search),D=p.get("deck").split(","),at=function(d){return "/quarcs-lab/macro102-site/"+d.replace("!core","")+"/index.html"+(p.has("core")||/!core/.test(d)?"?core":"")},
 g=document.getElementById("g"),r=document.getElementById("r"),wait=function(ms){return new Promise(function(f){setTimeout(f,ms)})};
 function leaf(w){return Array.prototype.filter.call(w.document.querySelectorAll(".reveal .slides section"),function(s){return !s.querySelector("section")})}
-function frame(box,k){var f=document.createElement("iframe");f.src=url;box.appendChild(f);
+function frame(box,k,d){var f=document.createElement("iframe");f.setAttribute("aria-hidden","true");f.src=at(d||D[0]);box.appendChild(f);
   return new Promise(function(done){f.onload=async function(){var w=f.contentWindow;while(!(w.Reveal&&w.Reveal.isReady()))await wait(100);
     w.Reveal.configure({transition:"none",backgroundTransition:"none",fragments:false});var s=leaf(w)[k];if(s){var i=w.Reveal.getIndices(s);w.Reveal.slide(i.h,i.v||0)}done(f)}})}
-(async function(){
- if(p.has("report")){var box=document.createElement("div");box.className="b";box.style.cssText="width:1280px;height:720px";document.body.insertBefore(box,r);
-  var f=await frame(box,0);var w=f.contentWindow,S=leaf(w),bad=0;r.textContent=S.length+" slides\n";
+async function report(d){var r=document.createElement("pre");document.getElementById("r").appendChild(r);var box=document.createElement("div");box.className="b";box.style.cssText="width:1280px;height:720px";document.body.appendChild(box);
+  var f=await frame(box,0,d);var w=f.contentWindow,S=leaf(w),bad=0;r.textContent=d+": "+S.length+" slides\n";
   for(var k=0;k<S.length;k++){var i=w.Reveal.getIndices(S[k]);w.Reveal.slide(i.h,i.v||0);var plot=S[k].querySelector(".live-plot");await wait(60);for(var j=0;plot&&j<60&&!plot.querySelector(".main-svg");j++)await wait(100);
    var out=[],t=(S[k].querySelector("h1,h2")||{}).textContent||"",sc=w.Reveal.getScale(),top=1e9,low=0,right=0;
    S[k].querySelectorAll("h1,h2,h3,p,li,table,.takeaway,img,.live-plot,mjx-container").forEach(function(e){if(e.closest("aside,.live-plot")&&!e.matches(".live-plot"))return;var b=e.getBoundingClientRect();if(!b.width)return;top=Math.min(top,b.top);low=Math.max(low,b.bottom);right=Math.max(right,b.right)});
@@ -28,7 +29,9 @@ function frame(box,k){var f=document.createElement("iframe");f.src=url;box.appen
    if(plot&&!plot.querySelector(".main-svg"))out.push("plot not drawn");
    var c=S[k].cloneNode(true);c.querySelectorAll("aside,script,mjx-container,.live-plot").forEach(function(e){e.remove()});if(/\\[a-zA-Z(]|\$|\*\*|\]\{/.test(c.textContent))out.push("raw text: "+c.textContent.match(/.{0,20}(\\[a-zA-Z(]|\$|\*\*|\]\{).{0,20}/)[0]);
    if(out.length){bad++;r.textContent+=k+" "+t.slice(0,40)+": "+out.join(", ")+"\n"}}
-  r.textContent+="FINISHED, "+bad+" to look at";return}
+  r.textContent+="FINISHED, "+bad+" to look at"}
+(async function(){
+ if(p.has("report")){await Promise.all(D.map(report));document.getElementById("r").appendChild(document.createTextNode("ALL DONE"));return}
  var a=+(p.get("from")||0),n=+(p.get("n")||9),L=p.get("at")?p.get("at").split(",").map(Number):Array.from({length:n},function(x,k){return a+k});
  await wait(+(p.get("wait")||1500));
  for(var q=0;q<L.length;q++){(function(k){var b=document.createElement("div");b.className="b";g.appendChild(b);var l=document.createElement("i");l.textContent=k;b.appendChild(l);
