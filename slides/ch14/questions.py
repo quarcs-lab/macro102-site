@@ -36,7 +36,7 @@ DECK = {
         "14.9": ("Concluding remarks", "concluding-remarks"),
     },
     "sources": [
-        "**Question 1.** Moody's (bonds of companies with the grade Baa) and the Federal Reserve Board (government bonds of ten years), through FRED.",
+        "**Question 1.** U.S. Department of the Treasury (bonds of companies with a rating of A or better) and the Federal Reserve Board (government bonds of ten years), through FRED.",
         "**Questions 2, 3, 4, and 5.** The models of the book with the numbers of Islandia, an imaginary country.",
         "**Question 6.** OECD, Economic Outlook; World Bank, World Development Indicators; for the United States before 1960, the U.S. Bureau of Economic Analysis, through FRED, and a rough estimate of short-run output from the book.",
         "**Question 7.** Federal Reserve Board, through FRED. The forecasts are calculated from the interest rates of government bonds.",
@@ -47,13 +47,13 @@ DECK = {
 QUESTIONS = [
     {
         "title": "Fear in the spring of 2020",
-        "text": "In December 2008, U.S. companies paid 6 points more interest than the government. "
+        "text": "In October 2008, U.S. companies paid 4.8 points more interest than the government. "
                 "In the spring of 2020, output fell even more than in 2009.",
-        "predict": "How high was this premium in 2020: about 2, 3.5, or 8 points? "
-                   "For how many months was it above 2.5?",
-        "do": "Run the cell. Point at the highest month of 2020, and count the months above 2.5.",
+        "predict": "How high was this premium in 2020: about 1, 2, or 6 points? "
+                   "For how many months was it above 1.5?",
+        "do": "Run the cell. Point at the highest month of 2020, and count the months above 1.5.",
         "look": "Why were lenders less afraid in 2020?",
-        "more": "Write **\"2007-01\"** and **\"2010-12\"** in the place of the two months. How many months in a row was it above 2.5 then?",
+        "more": "Write **\"2007-01\"** and **\"2010-12\"** in the place of the two months. How many months in a row was it above 1.5 then?",
         "code": 'pm.facts.interest_rate_spreads(start="2019-01", end="2021-12").plot()',
         "section": "spread",
         "minutes": 4,
