@@ -3,13 +3,14 @@
 Read by `notebooks/ch14-financial-crises-and-the-short-run-model.ipynb` from
 `https://raw.githubusercontent.com/quarcs-lab/macro102-site/main/data/ch14/`.
 All files were retrieved on 2026-10-16 by the macro102 `/collect-data` skill (FRED, ALFRED, Federal Reserve H.4.1 and
-H.6, Robert Shiller's online data). Percent values are in percent; money values in billions of dollars unless noted.
+H.6, Robert Shiller's online data). The column `corporate_yield` of `fig14-1.csv` was retrieved
+on 2027-01-01. Percent values are in percent; money values in billions of dollars unless noted.
 
 ## Files copied from the macro102 collect-data output
 
 | File | Textbook item | Columns | Span | Source |
 |---|---|---|---|---|
-| `fig14-1.csv` | Figure 14.1 | `date`, `baa_yield`, `treasury_10y` (percent), `spread` = BAA − GS10 (points) | 1996-01 to 2026-09, monthly | FRED BAA (Moody's), GS10 (H.15) |
+| `fig14-1.csv` | Figure 14.1 | `date`, `corporate_yield` (10-year par yield of corporate bonds rated A or better), `treasury_10y` (percent), `spread` = HQMCB10YRP − GS10 (points) | 1996-01 to 2026-09, monthly | U.S. Department of the Treasury, High Quality Market corporate bond yield curve (FRED HQMCB10YRP); GS10 (H.15) |
 | `fig14-4.csv` | Figure 14.4 | `date`, `fed_funds` (quarterly average), `taylor_rbar2`, `taylor_rbar1` (Taylor rule i = r̄ + π + 0.5(π − 2) + 0.5Ỹ with r̄ = 2 and 1), `short_run_output` = 100(GDPC1/GDPPOT − 1), `core_pce_inflation` (4-quarter change of the PCE price index excluding food and energy), `short_run_output_vintage2023` (the same gap from the ALFRED vintage of 2023-05-31, to 2023Q1) | 2000Q1 to 2026Q2 | FRED FEDFUNDS, PCEPILFE, GDPC1, GDPPOT; ALFRED GDPC1, GDPPOT |
 | `fig14-5.csv` | Figure 14.5 | `date`, `gdp_actual`, `gdp_potential_latest`, `gdp_potential_2007` (trillions of chained 2017 dollars; the CBO's 2007 estimate rebased from 2000 dollars, to 2017Q4) | 2000Q1 to 2026Q2 | FRED GDPC1, GDPPOT; ALFRED GDPPOT and GDPC1, vintage 2007-06-30 |
 | `fig14-6.csv` | Figure 14.6 | `date`, `currency`, `m1`, `m2`: growth over the preceding 12 months, percent | 1990-01 to 2026-08, monthly | FRED CURRSL, M1SL, M2SL (H.6) |
@@ -21,6 +22,12 @@ H.6, Robert Shiller's online data). Percent values are in percent; money values 
 
 Known differences from the textbook (see the macro102 `data/figN-k/notes.md` files):
 
+- `fig14-1.csv`: the textbook uses the Moody's seasoned Baa yield. Since January 2027 this file uses a public domain series in
+  its place, the 10-year High Quality Market (HQM) par yield of the U.S. Treasury, which FRED lists as
+  "Public Domain: Citation Requested". It covers bonds rated AAA, AA or A, so the spread is smaller: 1.07 points on
+  average in 1996–2007 and 4.83 in October 2008 (textbook: about 2, and more than 6 in December 2008). Both yields are
+  10-year par yields, while the Baa series covers bonds of 20 years and more. The column `baa_yield` is now
+  `corporate_yield`; `date`, `treasury_10y` and `spread` keep their names.
 - `fig14-4.csv`: data revisions raised short-run output by about half a point before 2012 and 1–2 points since 2013; the 2023 vintage column
   reproduces the textbook's line.
 - `fig14-5.csv`: units are chained 2017 dollars (the textbook used 2012 dollars).
