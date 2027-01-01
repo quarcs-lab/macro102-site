@@ -10,6 +10,10 @@
   color-scheme: light;
 }
 .cell-output-display:has(> div > table.gt_table) { max-width: 820px; }
+/* Version 0.10.0 of the library makes everything with the name "small" narrow, and Quarto gives this name to each pandas table */
+main table.dataframe.small { max-width: 100%; color: inherit; line-height: inherit; font-size: .875em; font-weight: inherit; }
+/* The equations of .steps() have their names at the right: a little smaller, they fit the column, and on a phone they scroll */
+.cell-output-markdown > p:has(> .math.inline:only-child) { max-width: 100%; overflow-x: auto; overflow-y: hidden; font-size: .86em; padding-block: .3rem; }
 @media screen {
   body.quarto-dark .cell-output-display:has(> iframe[srcdoc]),
   body.quarto-dark .cell-output-display:has(> div > table.gt_table) {
@@ -26,6 +30,19 @@
 /* A library graph gets the height that its words and sliders need, also on a phone. */
 (function () {
   "use strict";
+  /* A link to a section stays on its section while the graphs above it get their height, until the reader scrolls. */
+  var reading = false, wait = 0;
+  ["wheel", "touchstart", "keydown", "mousedown"].forEach(function (e) {
+    window.addEventListener(e, function () { reading = true; }, { passive: true });
+  });
+  function stay() {
+    if (reading || location.hash.length < 2) return;
+    clearTimeout(wait);
+    wait = setTimeout(function () {
+      var there = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (there && !reading) there.scrollIntoView();
+    }, 250);
+  }
   function fit(frame) {
     try {
       var page = frame.contentDocument;
@@ -33,7 +50,7 @@
       page.bookFit = true;
       var set = function () {
         var high = Math.ceil(page.body.getBoundingClientRect().height) + 4;
-        if (high > 120 && Math.abs(high - frame.clientHeight) > 3) frame.style.height = high + "px";
+        if (high > 120 && Math.abs(high - frame.clientHeight) > 3) { frame.style.height = high + "px"; stay(); }
       };
       set();
       new frame.contentWindow.ResizeObserver(set).observe(page.body);
