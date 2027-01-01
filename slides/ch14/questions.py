@@ -9,7 +9,7 @@ DECK = {
     "title": "Financial crises and the short-run model",
     "page": BOOK,
     "slides": "https://quarcs-lab.github.io/macro102-site/slides/ch14/",
-    "library": "7f937a64b39b6eca2894ea0780f15f73b8c573e6",   # pymacro102 0.8.0
+    "library": "fc825b3786bcec492344ab944b163bb256ccfa78",   # pymacro102 0.9.1
     "minutes": 90,
     "intro": "Islandia is the imaginary country of the book, and Harbor Boatworks is one of its firms. "
              "The Fed is the central bank of the United States. Output means short-run output: "
