@@ -35,17 +35,18 @@ write its functions. The first time that a function appears, its name is a link 
 
 Two other libraries are new compared with the
 chapters. **statsmodels** runs regressions and reports standard errors, p-values and confidence intervals, as a
-statistics package does. **SciPy** holds numerical tools: here, a solver for nonlinear least squares.
+statistics package does. **SciPy** holds numerical tools: here, a solver for nonlinear least squares and a statistical test.
 Both come with Colab, so the cell installs only the library of the book. Run it once, before anything else.
 
 ```{python}
 #| output: false
-%pip install -q "git+https://github.com/quarcs-lab/pymacro102@67d22305e87341c4e7d7c8e44e34567119e97fb7"
+%pip install -q "git+https://github.com/quarcs-lab/pymacro102@da913d0ebaf4a6d0906b6f71d6a6af66a7dc2011"
 
 import numpy as np              # logarithms
 import pandas as pd             # data tables
 import statsmodels.api as sm    # regressions with standard errors
 from scipy import optimize      # nonlinear least squares
+from scipy import stats         # statistical tests
 import pymacro102 as pm         # the models, the data and the figures of this book
 ```
 
@@ -704,8 +705,30 @@ Prepared file: [`data/appE/pwt100_convergence.csv`](https://github.com/quarcs-la
 **What to notice.**
 
 - Compared with 1960, the variance is higher in every later year: there was σ-divergence over the whole period.
-- Comparing 2006 with 2019 (write `year=[2006, 2019]` in the function) shows a small fall in the variance. The
-  confidence intervals overlap widely, so this recent narrowing is not yet statistically clear.
+- Comparing 2006 with 2019 (write `year=[2006, 2019]` in the function) shows a small fall in the variance, from 1.93
+  to 1.76. The two confidence intervals overlap widely, but this does not settle the question. The next test does better.
+
+**Is the recent fall real?** Both years hold the same 84 countries, so their incomes are not two independent samples.
+Two overlapping intervals are then a weak test. A **paired test** compares each country with itself. Pitman and Morgan
+found a simple way to do it. Take the sum and the difference of the two log incomes of each country. The covariance of
+the sum and the difference is equal to the difference of the two variances:
+
+$$\operatorname{Cov}\left(x_i+z_i,\ z_i-x_i\right)=\operatorname{Var}(z_i)-\operatorname{Var}(x_i),$$
+
+where $x_i$ is the log income of country $i$ in the first year, and $z_i$ is its log income in the last year. So the
+variances are equal when the sum and the difference have no correlation, and we can test this correlation.
+
+```{python}
+for first_year in [2000, 2006]:
+    x, z = np.log(wide[first_year]), np.log(wide[2019])
+    test = stats.pearsonr(x + z, z - x)
+    print(f"{first_year} to 2019: variance from {x.var():.2f} to {z.var():.2f}, p-value {test.pvalue:.3f}")
+```
+
+From 2006 to 2019, the p-value is 0.035, so the fall looks statistically clear at the 5 percent level. But we must read
+this number with care. We chose 2006 after we looked at the data, because it is the year with the highest variance. A fall
+from the highest point looks clearer than it is, even when nothing changes. From 2000, a year that we did not choose for
+its variance, the p-value is 0.210, and the fall is not clear. The evidence for a recent narrowing is therefore weak.
 
 **Your turn.** The variance is one measure of spread. Compute another one: the ratio of GDP per person of the
 90th to the 10th percentile country in 1960 and in 2019. Does it tell the same story?
