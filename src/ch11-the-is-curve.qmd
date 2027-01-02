@@ -23,8 +23,8 @@ By the end of it you will be able to:
 - explain the **life-cycle / permanent-income** theory of consumption, compute permanent income as a present value,
   and explain why only the present value of taxes matters (Ricardian equivalence);
 - compare the Congressional Budget Office's 2009 forecasts of unemployment with what actually happened;
-- in Python: reuse one model function in many figures, shade areas between two curves, and summarize
-  monthly data by quarter and year with `groupby`.
+- type the model as equations in Python, run an experiment with one line of code, and draw real data with
+  **pymacro102**, the Python library of this book.
 
 <!-- cell -->
 
@@ -44,7 +44,7 @@ Back on **Islandia**, the island country whose tools we counted in Chapter 5, Ha
 1. [The IS curve](#the-is-curve): the [assumptions](#assumptions), [solving the model](#solving-the-model) step by step, and [what the model predicts](#what-the-model-predicts): moving along the curve versus shifting it.
 2. [The multiplier](#the-multiplier): what changes when islanders' consumption reacts to booms and slumps.
 3. [Permanent income and consumption smoothing](#permanent-income-and-consumption-smoothing): the household decision behind the consumption equation, and why the timing of taxes may not matter.
-4. [Model in code](#model-in-code): the Key results as Python functions, checked with numbers, plus the drawing tools that every figure reuses.
+4. [Model in code](#model-in-code): the same equations in Python, checked with numbers. Every later section uses them in one line.
 
 **Notation.** As everywhere in the book, a bar over a letter marks something the short-run model takes as given: a **parameter** such as $\bar{b}$, or a value handed over by the long-run model, such as potential output $\bar{Y}_t$ and the marginal product of capital $\bar{r}$. Letters without a bar are **endogenous variables**. The real interest rate $R_t$ has no bar because [Chapter 12](https://quarcs-lab.github.io/macro102-site/notebooks/ch12-monetary-policy-and-the-phillips-curve.html) will make it endogenous; in this chapter we simply take it as given. In the code we write `a`, `b` and `r_bar`.
 
@@ -436,256 +436,113 @@ No. In present value the later tax is $1{,}020/1.02 = 1{,}000$, exactly the cut,
 
 ## Model in code
 
-Now we turn the Key results into Python. The section has four parts: the setup (folded, because it is the
-same in every chapter), the model as functions, numerical checks of the Key results with Islandia's numbers,
-and the drawing tools that every IS diagram uses (folded too). Run its cells once, in order. Every later section
-of the notebook reuses them.
+The IS curve is ready to use in [pymacro102](https://quarcs-lab.github.io/pymacro102/), the Python library of this book. You do not
+have to write its functions, and you do not have to read them. This chapter only calls them, and it says in a
+sentence or two what each one does.
+
+The first time that a function appears, its name is a link to its own page in the documentation. There you find
+all its options, with examples and live graphs. Read the page when you want to do more than the chapter does, and then come back.
 
 <!-- cell -->
 
 ### Setup
 
-Run the setup cells once, before anything else. They load the Python libraries, give every chart the same look,
-store the address of the chapter's data and define one helper that only the book website needs. You can use
-the notebook without reading them; open the box if you are curious.
-
-<!-- cell -->
-
-::: {.callout-note .mic-fold collapse="true" title="Show the setup code"}
-
-The first cell loads the libraries and sets the look of the charts. Its comments explain each step.
+Run this cell once, before anything else. It installs the library and loads it with the short name `pm`.
 
 ```{python}
-#| kind: folded
-# @title Setup: libraries, chart colors and the data location
-# Text after a "#" is a comment: Python ignores it, it is there for human readers.
+#| output: false
+%pip install -q "git+https://github.com/quarcs-lab/pymacro102@12ca6e1f1e0632b51fbc66fed256689d816d4e2f"
 
-# Step 1: load the libraries. `import` loads a library, a toolbox written by
-# other people, and `as np` gives it a short nickname, so the code stays short.
-import numpy as np                              # numbers and arrays
-import pandas as pd                             # data tables
-import plotly.express as px                     # quick charts from data tables
-import plotly.graph_objects as go               # charts built piece by piece
-import plotly.io as pio                         # settings shared by every chart
-# sliders and buttons for the interactive figures
-from ipywidgets import interact, fixed, FloatSlider, IntSlider, ToggleButtons
-
-# Step 2: one light blue/green look for every chart
-BLUE, TEAL, GREEN, GRAY = "#16528c", "#008070", "#7fb23a", "#8a96a3"
-pio.templates.default = "plotly_white"
-# the same chart size in Colab and on the website
-pio.templates["plotly_white"].layout.update(width=860, height=480)
-px.defaults.color_discrete_sequence = [BLUE, TEAL, GREEN, "#5aa0d8", "#0b4f47"]
-WIDE = {"description_width": "initial"}         # show the full slider labels
-
-# Step 3, Colab only: let Plotly charts appear inside the interactive widgets.
-# `try` runs the indented lines; if the import fails (we are not in Colab),
-# `except` skips them.
-try:
-    import google.colab
-    google.colab.output.enable_custom_widget_manager()
-except ImportError:
-    pass                                        # not running in Colab: nothing to do
-
-# Step 4: the data files of this chapter live in the book's GitHub repository
-DATA_URL = "https://raw.githubusercontent.com/quarcs-lab/macro102-site/main/data/ch11/"
-```
-
-The website cannot run Python, so each interactive figure also gets a version with a precomputed slider. The next
-helper builds those versions. Run it and move on.
-
-```{python}
-#| kind: folded
-# @title Helper for the website versions (run this cell; you do not need to read it)
-def slider_figure(make_figure, name, values, start, label=None):
-    """Join precomputed versions of a figure with one slider (the website cannot run Python).
-
-    Arguments
-        make_figure : the function that draws the figure, e.g. is_diagram
-        name        : the argument the slider moves, e.g. "b"
-        values      : the values of that argument to precompute
-        start       : the value shown first
-        label       : the slider's label (the argument name if None)
-    Returns
-        one Plotly figure with all versions and a slider that shows one at a time
-    """
-    # Step 1: draw the figure once for every value
-    figures = [make_figure(**{name: v}) for v in values]
-    first = values.index(start)
-    # Step 2: copy every curve into one figure; only the start value's are visible
-    fig = go.Figure(layout=figures[first].layout)
-    owner = []                          # which precomputed figure each trace is from
-    for i, f in enumerate(figures):
-        for trace in f.data:
-            trace.visible = (i == first)
-            fig.add_trace(trace)
-            owner.append(i)
-    # Step 3: one slider step per value: its curves, title, labels and shapes
-    steps = []
-    for i, f in enumerate(figures):
-        layout = {"title": f.layout.title.to_plotly_json(),
-                  "annotations": [a.to_plotly_json() for a in f.layout.annotations],
-                  "shapes": [s.to_plotly_json() for s in f.layout.shapes]}
-        visible = [o == i for o in owner]
-        steps.append(dict(method="update", label=str(values[i]), args=[{"visible": visible}, layout]))
-    fig.update_layout(sliders=[dict(active=first, steps=steps, pad=dict(t=60),
-                                    currentvalue=dict(prefix=(label or name) + " = "))])
-    return fig
-
-
-def hide_bolivia(fig):
-    """Tag Bolivia's lines (meta="BOL") and hide them until clicked in the legend."""
-    for trace in fig.data:
-        if (trace.name or "").startswith("Bolivia"):
-            trace.meta = "BOL"
-            trace.visible = "legendonly"
-    return fig
-```
-
-:::
-
-<!-- cell -->
-
-### The model as functions
-
-The Key result of the chapter is the IS curve, equation (3). We write it as a Python *function*: a named recipe
-that takes inputs and gives back a result. Its baseline values come first, as constants that every later figure
-reuses: no demand shock, $\bar{b} = 2$ and $\bar{r} = 5$ percent.
-
-```{python}
-# Islandia's baseline: no demand shock, b-bar = 2, r-bar = 5 percent
-A_BAR, B_BAR, R_BAR = 0.0, 2.0, 5.0
-
-
-# `def` creates a function. Its inputs are the arguments in parentheses.
-# `b=B_BAR` gives b a default value, the constant above, used whenever we do not
-# pass one. The text in triple quotes describes the function.
-def is_curve(R, a=A_BAR, b=B_BAR, r_bar=R_BAR):
-    """Short-run output on the IS curve, in percent of potential output.
-
-    Equation (3):  Y~ = a - b (R - r_bar)
-
-    Arguments
-        R     : the real interest rate, in percent
-        a     : the aggregate demand shock, a-bar
-        b     : how strongly investment reacts to the interest rate, b-bar
-        r_bar : the marginal product of capital, r-bar, in percent
-    Returns
-        short-run output, Y~, in percent
-    """
-    # `return` gives back the result: below potential when R is above r-bar
-    return a - b * (R - r_bar)
-```
-
-The IS curve is built from two pieces that we also want as functions: the investment equation (2), which carries
-the interest rate into output, and the aggregate demand shock $\bar{a}$ of equation (3), built from the five
-shares.
-
-```{python}
-def investment_share(R, a_i=17.0, b=B_BAR, r_bar=R_BAR):
-    """Investment in percent of potential output.
-
-    Equation (2):  I/Ybar = a_i - b (R - r_bar)
-
-    Arguments
-        R     : the real interest rate, in percent
-        a_i   : the normal investment share, a-bar_i, in percent
-        b     : how strongly investment reacts to the interest rate, b-bar
-        r_bar : the marginal product of capital, r-bar, in percent
-    Returns
-        investment in percent of potential output, I/Ybar
-    """
-    # investment falls by b points for every point that R rises above r-bar
-    return a_i - b * (R - r_bar)
-
-
-def demand_shock(a_c=65.0, a_i=17.0, a_g=20.0, a_ex=12.0, a_im=14.0):
-    """The aggregate demand shock, a-bar, from the five shares (in percent).
-
-    Equation (3):  a = a_c + a_i + a_g + a_ex - a_im - 100
-
-    Arguments
-        a_c, a_i, a_g : the normal shares of consumption, investment and government purchases
-        a_ex, a_im    : the normal shares of exports and imports
-    Returns
-        the aggregate demand shock, a-bar, in percentage points
-    """
-    # zero when the normal shares add up to exactly potential output
-    return a_c + a_i + a_g + a_ex - a_im - 100
+import numpy as np              # numbers
+import pandas as pd             # data tables
+import pymacro102 as pm         # the models, the data and the figures of this book
 ```
 
 <!-- cell -->
 
-### Checking the key results
+### Type the model
 
-The formulas came from algebra. Now we check them with numbers, one Key result at a time, using Islandia's
-baseline. First we try the functions: the demand shock with the baseline shares, and output and investment on
-the IS curve, equation (3), at two interest rates.
+Python can read the IS curve almost as we write it on paper. The function [`pm.learn.is_curve`](https://quarcs-lab.github.io/pymacro102/reference/learn-is_curve.html)
+takes the model as text: first the numbers of Islandia, and then three equations. The line for `I` is the investment equation (2), the line for
+`a` is the aggregate demand shock built from the five shares, and the line for `Y_tilde` is equation (3). A space means "times". The command
+[`check`](https://quarcs-lab.github.io/pymacro102/reference/command-check.html) then compares your equations with the model of the book.
 
 ```{python}
-# Islandia's baseline demand shock, and the IS curve at R = 5% and R' = 6%.
-# An f-string, f"... {value:.1f}", puts a value into the text;
-# ":.1f" means "one decimal".
-print(f"Demand shock with the baseline shares:  a = {demand_shock():.1f}")
-print(f"R = r_bar = 5%:  Y~ = {is_curve(5.0):.1f}%,  investment = {investment_share(5.0):.1f}% of potential")
-print(f"R' = 6%:         Y~ = {is_curve(6.0):.1f}%,  investment = {investment_share(6.0):.1f}% of potential")
+islandia = pm.learn.is_curve("""
+R     = 5                                 # real interest rate (percent)
+b     = 2                                 # sensitivity of investment to the interest rate
+r_bar = 5                                 # marginal product of capital (percent)
+a_c = 65, a_i = 17, a_g = 20, a_ex = 12, a_im = 14
+
+I = a_i - b (R - r_bar)                   # investment (percent of potential output)
+a = a_c + a_i + a_g + a_ex - a_im - 100   # aggregate demand shock (percent)
+Y_tilde = a - b (R - r_bar)               # short-run output (percent)
+""")
+islandia.check()
+```
+
+The library starts from a number for `a`, so it compares only the last line with its own model. That line is right.
+
+Now the real interest rate rises from 5 to 6 percent. The command [`change`](https://quarcs-lab.github.io/pymacro102/reference/command-change.html) makes a copy of the economy with the new number, and the command
+[`steps`](https://quarcs-lab.github.io/pymacro102/reference/command-steps.html) puts the numbers into your equations, one line for each.
+
+```{python}
+islandia.change(R=6).steps()
 ```
 
 With the baseline shares the demand shock is zero, so output is at potential when $R = \bar{r}$. When the real
 interest rate rises from 5 to 6 percent, investment falls by 2 percentage points of potential output, and output
 falls to 2 percent below potential.
 
-**Check 1: the IS curve agrees with the six equations it came from.** For three interest rates we compute each
-use of output from its own equation, add them up with the identity (1), subtract 100, and compare the result with
+**Your turn.** Islanders turn gloomy, and their consumption share falls to 63. Write `a_c=63` in place of `R=6`, and run the cell again. Which lines change?
+
+<!-- cell -->
+
+### The model in one line
+
+You do not need to type the equations every time. The function [`pm.is_curve`](https://quarcs-lab.github.io/pymacro102/reference/is_curve.html) opens the IS curve of the book in one
+line, with the values of Islandia. Here the demand shock `a` is one number. With `x`, the curve has the multiplier of equation (5). The command
+[`table`](https://quarcs-lab.github.io/pymacro102/reference/command-table.html) shows all the numbers.
+
+```{python}
+pm.is_curve(R=6, x=1/3).table()
+```
+
+To take a single number, write its letter in square brackets, such as `pm.is_curve(R=6)["Y_tilde"]`.
+
+<!-- cell -->
+
+### Checking the key results
+
+The formulas came from algebra. Now we check them with numbers, one Key result at a time, using Islandia's
+baseline.
+
+**Check 1: the IS curve agrees with the six equations it came from.** For three interest rates we take investment from equation (2),
+add up all uses of output with the identity (1), subtract 100, and compare the result with
 equation (3).
 
 ```{python}
-# Step 1: the baseline shares, in percent of potential output
-a_c, a_g, a_ex, a_im = 65.0, 20.0, 12.0, 14.0
-# Step 2: build output share by share at three interest rates.
-# `for R in [4.0, 5.0, 7.0]:` runs the indented lines once for each number
-# in the list, with R set to that number.
-for R in [4.0, 5.0, 7.0]:
-    I_share = investment_share(R)                    # equation (2)
-    # equation (1), divided by potential output
-    Y_share = a_c + I_share + a_g + a_ex - a_im
-    # Step 3: compare with equation (3); ":+.0f" shows the sign and no decimals
-    print(f"R = {R:.0f}%: I/Ybar = {I_share:.0f}%, Y/Ybar = {Y_share:.0f}%, so Y~ = {Y_share - 100:+.0f}%"
-          f"   |   equation (3): Y~ = {is_curve(R):+.0f}%")
+for R in (4, 5, 7):
+    economy = islandia.change(R=R)
+    Y_share = 65 + economy["I"] + 20 + 12 - 14                       # C + I + G + EX - IM, in percent of potential output
+    print(f"R = {R}%: I = {economy['I']:.0f}, all uses together {Y_share:.0f}, so the gap is {Y_share - 100:+.0f}%. Equation (3): {economy['Y_tilde']:+.0f}%")
 ```
 
 **Check 2: investment equals saving.** At potential output, with $R = \bar{r}$ and taxes of 18 percent of potential
 output, the three kinds of saving in equation (4) must add up to the investment share.
 
 ```{python}
-# Step 1: illustrative tax revenue, in percent of potential output
-taxes = 18.0
-# output at potential and the interest rate at r-bar
-Y_share, I_share = 100.0, investment_share(R_BAR)
-# Step 2: the three kinds of saving of equation (4)
-private = Y_share - taxes - a_c
-government = taxes - a_g
-foreign = a_im - a_ex
-# Step 3: their sum must equal investment
-print(f"Private saving {private:.0f} + government saving {government:+.0f} + foreign saving {foreign:+.0f}"
-      f" = {private + government + foreign:.0f}")
-print(f"Investment = {I_share:.0f}")
+taxes = 18
+private, government, foreign = 100 - taxes - 65, taxes - 20, 14 - 12  # Y - T - C,  T - G  and  IM - EX
+print(f"Private {private} + government {government} + foreign {foreign} = {private + government + foreign}, and investment = {islandia['I']:.0f}")
 ```
 
 **Check 3: the comparative statics.** We change one thing at a time by 1 point and measure the change in $\tilde{Y}$
 at $R = \bar{r}$. The table above predicts $-2$, $+2$, $+1$, $-1$ and $0$.
 
 ```{python}
-# Step 1: short-run output at the baseline, R = r-bar
-base = is_curve(R_BAR)
-# Step 2: change one thing at a time; the predictions are in parentheses
-print(f"R up 1 point:              {is_curve(R_BAR + 1) - base:+.1f}   (predicted -b = {-B_BAR:+.1f})")
-print(f"r_bar up 1 point:          {is_curve(R_BAR, r_bar=R_BAR + 1) - base:+.1f}   (predicted +b = {B_BAR:+.1f})")
-print(f"a_c up 1 point:            {is_curve(R_BAR, a=demand_shock(a_c=66.0)) - base:+.1f}   (predicted +1)")
-print(f"a_im up 1 point:           {is_curve(R_BAR, a=demand_shock(a_im=15.0)) - base:+.1f}   (predicted -1)")
-# a steeper or flatter curve still passes through R = r-bar at Y~ = a
-print(f"b doubled, at R = r_bar:   {is_curve(R_BAR, b=2 * B_BAR) - base:+.1f}   (predicted 0)")
-print(f"Slope of the curve in the diagram: dR/dY~ = -1/b = {-1 / B_BAR:.2f}")
+for change in ({"R": 6}, {"r_bar": 6}, {"a_c": 66}, {"a_im": 15}, {"b": 4}):
+    print(change, f"changes short-run output by {islandia.change(**change)['Y_tilde'] - islandia['Y_tilde']:+.0f}")
 ```
 
 **Check 4: the multiplier, round by round.** The interest rate rises by 1 point, so the first round lowers output
@@ -693,25 +550,10 @@ by 2 percent, and each later round is $\bar{x} = 1/3$ times the round before. We
 total with equation (5).
 
 ```{python}
-# Step 1: how much consumption reacts to short-run output, x-bar
-x = 1 / 3
-# R up 1 point: investment and output fall by b = 2 points
-first_round = is_curve(R_BAR + 1)
-
-# Step 2: add up 30 rounds. `range(1, 31)` counts 1, 2, ..., 30.
-# `total = total + this_round` replaces the old value of total by the new one.
-total, this_round = 0.0, first_round
-for round_number in range(1, 31):
-    total = total + this_round
-    # `if ... in (1, 2, 3, 30)` is true only for those rounds
-    if round_number in (1, 2, 3, 30):
-        print(f"After round {round_number:2d}: Y~ = {total:.4f}%")
-    # the next round: consumption falls by x times the last change
-    this_round = x * this_round
-
-# Step 3: compare with equation (5) and the geometric sum; `**` means "to the power of"
-print(f"Equation (5): Y~ = {first_round / (1 - x):.4f}%   (multiplier 1/(1 - x) = {1 / (1 - x):.2f})")
-print(f"Geometric sum of 30 terms, (1 - x**30) / (1 - x) = {(1 - x ** 30) / (1 - x):.6f}")
+rounds = -2 * (1 / 3) ** np.arange(30)                                # the first round, and then a third of the round before
+print("The first three rounds:", rounds[:3].round(3))
+print(f"After 3 rounds: {rounds[:3].sum():.4f}%, after 30 rounds: {rounds.sum():.4f}%")
+print(f"Equation (5): {pm.is_curve(R=6, x=1/3)['Y_tilde']:.4f}%")
 ```
 
 **Check 5: equation (5) solves the model with the new consumption equation.** We plug the output gap from
@@ -719,13 +561,10 @@ equation (5) into the consumption share $\bar{a}_c + \bar{x}\tilde{Y}$, add up a
 the identity gives back the same gap.
 
 ```{python}
-# At two interest rates, equation (5) and the identity (1) must give the same gap
-for R in [4.0, 6.0]:
-    Y_tilde = is_curve(R) / (1 - x)                  # equation (5)
-    C_share = a_c + x * Y_tilde                      # consumption now reacts to Y~
-    # equation (1), divided by potential output
-    Y_share = C_share + investment_share(R) + a_g + a_ex - a_im
-    print(f"R = {R:.0f}%: equation (5) gives Y~ = {Y_tilde:+.3f}%; the identity gives Y/Ybar - 100 = {Y_share - 100:+.3f}%")
+for R in (4, 6):
+    gap = pm.is_curve(R=R, x=1/3)["Y_tilde"]                          # equation (5)
+    Y_share = (65 + gap / 3) + islandia.change(R=R)["I"] + 20 + 12 - 14
+    print(f"R = {R}%: equation (5) gives {gap:+.3f}%, and the identity gives {Y_share - 100:+.3f}%")
 ```
 
 **Check 6: permanent income.** First, equation (6) for a short income stream: we compute $y^p$ with the formula of
@@ -733,203 +572,15 @@ step 2 and check that a constant stream of $y^p$ has the same present value as t
 of step 4 and the timing of taxes of step 5.
 
 ```{python}
-# Step 1: an illustrative income stream over five periods, R = 2% as a decimal
-rate = 0.02
-incomes = [20.0, 40.0, 60.0, 40.0, 10.0]
-
-# Step 2: the present values in equation (6). `incomes[t]` is the element at
-# position t, counting from 0, and `len(incomes)` is the length of the list.
-pv_income, pv_one = 0.0, 0.0
-for t in range(len(incomes)):
-    pv_income = pv_income + incomes[t] / (1 + rate) ** t
-    pv_one = pv_one + 1 / (1 + rate) ** t            # present value of 1 every period
-y_p = pv_income / pv_one                             # step 2
-print(f"Permanent income y^p = {y_p:.3f} (average income: {sum(incomes) / len(incomes):.1f})")
-print(f"Present value of income: {pv_income:.3f};  of y^p in every period: {y_p * pv_one:.3f}")
-
-# Step 3: a windfall of 50,000 dollars; 2,000 periods stand in for "forever".
-# ":,.0f" writes a number with commas between the thousands.
-W = 50000.0
-pv_interest = 0.0
-for t in range(1, 2001):
-    pv_interest = pv_interest + rate * W / (1 + rate) ** t
-print(f"Windfall {W:,.0f}: consume {rate * W:,.0f} more per year; present value of that = {pv_interest:,.0f}")
-
-# Step 4: a tax today or the same tax plus interest next year
-tau = 1000.0
-print(f"Tax of {tau:,.0f} today vs {(1 + rate) * tau:,.0f} next year: present values {tau:,.0f} and {(1 + rate) * tau / (1 + rate):,.0f}")
+rate, income = 0.02, np.array([20, 40, 60, 40, 10])
+weight = 1 / (1 + rate) ** np.arange(5)                               # the value today of one unit of each period
+y_p = (income * weight).sum() / weight.sum()                          # equation (6)
+print(f"Permanent income: {y_p:.3f} (average income: {income.mean():.1f})")
+print(f"Present value of income: {(income * weight).sum():.3f}, and of permanent income in every period: {(y_p * weight).sum():.3f}")
+years = np.arange(1, 2001)                                            # 2,000 years stand in for "forever"
+print(f"Windfall of 50,000: {rate * 50000:,.0f} more every year, with a present value of {(rate * 50000 / (1 + rate) ** years).sum():,.0f}")
+print(f"Tax of 1,020 next year: present value {1020 / (1 + rate):,.0f}, the same as a tax of 1,000 today")
 ```
-
-<!-- cell -->
-
-### Drawing tools
-
-Every IS diagram below uses the same axes and the same few drawing steps, so we write them once: tools to draw
-an IS curve with its name, to mark a point and draw an arrow, and to set the fixed axes. Run them and move on, or
-open the box to see how they work.
-
-<!-- cell -->
-
-::: {.callout-note .mic-fold collapse="true" title="Show the drawing tools"}
-
-The output axis runs from $-10$ to $10$, so that you can see the curves move. `axis_edge` widens it, in steps of
-2, only when a point would otherwise fall outside it.
-
-```{python}
-#| kind: folded
-# @title Drawing tool: fixed axes that widen only when needed
-# fixed axes (output from -EDGE to EDGE), so that you can see the curves move
-EDGE, R_RANGE = 10, [0, 10]
-
-
-def axis_edge(points, room=2.0):
-    """Half-width of the output axis: EDGE, or wider (in steps of 2) if a point needs it.
-
-    Arguments
-        points : the output levels that must fit on the axis
-        room   : the space to keep between the farthest point and the edge
-    Returns
-        the half-width of the output axis
-    """
-    # `np.abs` and `np.max` work on a whole list: the farthest point from zero
-    far = np.max(np.abs(points))
-    # `np.ceil` rounds up and `int` makes a whole number; `max(a, b)` is the larger
-    return max(EDGE, 2 * int(np.ceil((far + room) / 2)))
-```
-
-As in the textbook, every IS curve carries its name at its lower end. `is_end` finds that end, `labels_crowd`
-tells us when the names of two curves would sit on top of each other, and `add_is` draws the curve.
-
-```{python}
-#| kind: folded
-# @title Drawing tools: an IS curve with its name at its lower end
-def is_end(a=A_BAR, b=B_BAR, r_bar=R_BAR, edge=EDGE):
-    """The lower end of an IS curve inside the axes, with room left for its name.
-
-    The end is at R = 1, or 2 points before the edge of the output axis.
-
-    Arguments
-        a, b, r_bar : the IS curve's a-bar, b-bar and r-bar
-        edge        : the half-width of the output axis
-    Returns
-        the point (Y~, R) where the curve ends
-    """
-    # `min(a, b)` is the smaller of the two
-    Y_end = min(edge - 2.0, is_curve(1.0, a, b, r_bar))
-    return Y_end, r_bar + (a - Y_end) / b     # the IS curve solved for R
-
-
-def labels_crowd(a, b, r_bar, edge=EDGE):
-    """True when the names of this IS curve and of the baseline curve would overlap.
-
-    Arguments
-        a, b, r_bar : the IS curve's a-bar, b-bar and r-bar
-        edge        : the half-width of the output axis
-    Returns
-        True if the two lower ends are too close, False otherwise
-    """
-    Y1, R1 = is_end(edge=edge)
-    Y2, R2 = is_end(a, b, r_bar, edge)
-    # `abs(x)` is x without its sign; a wider axis squeezes the names together
-    return abs(Y1 - Y2) < 1.2 * edge / EDGE and abs(R1 - R2) < 0.6
-
-
-def add_is(fig, label, color, a=A_BAR, b=B_BAR, r_bar=R_BAR, dash="solid", edge=EDGE):
-    """Draw an IS curve (output Y~ across, the real interest rate R up), named at its lower end.
-
-    Arguments
-        fig         : the figure to draw on, started with `go.Figure()`
-        label       : the curve's name, e.g. "IS"
-        color       : its color, e.g. BLUE
-        a, b, r_bar : the IS curve's a-bar, b-bar and r-bar
-        dash        : "solid" or "dash"
-        edge        : the half-width of the output axis
-    """
-    # Step 1: the upper end is at R = 9.5, or at the left edge
-    Y_top = max(0.5 - edge, is_curve(9.5, a, b, r_bar))
-    # Step 2: `np.linspace` gives 101 evenly spaced output levels between the two ends
-    Y = np.linspace(Y_top, is_end(a, b, r_bar, edge)[0], 101)
-    # Step 3: `add_trace` adds a line to a chart started with `go.Figure()`. The
-    # formula works on the whole array at once, so one line gives R at every output
-    # level. `[""] * 100 + [label]` is 100 empty texts and the name, so with
-    # mode="lines+text" only the last point shows it.
-    fig.add_trace(go.Scatter(x=Y, y=r_bar + (a - Y) / b, mode="lines+text", text=[""] * 100 + [label],
-                             textposition="bottom right", textfont=dict(size=15, color=color),
-                             cliponaxis=False,
-                             name=label, showlegend=False, line=dict(color=color, width=4, dash=dash)))
-```
-
-`add_point` marks a point with dashed guides to the axes, and `label_side` moves its name away from a nearby
-curve. `add_arrow` draws an arrow, and `is_axes` sets the fixed axes and the title.
-
-```{python}
-#| kind: folded
-# @title Drawing tools: points, arrows and the axes of an IS diagram
-def label_side(Y, Y_other):
-    """Where to write a point's name, away from another curve.
-
-    Arguments
-        Y       : the output level of the point
-        Y_other : where another curve passes at the same interest rate
-    Returns
-        "bottom left" if the other curve passes just to the right, "top right" otherwise
-    """
-    # `if` runs the indented line only when its condition is true
-    if Y_other > Y:
-        return "bottom left"
-    return "top right"
-
-
-def add_point(fig, Y, R, label, position="top right", edge=EDGE):
-    """Mark the point (Y, R) with a dot, a label and dashed guides to both axes.
-
-    Arguments
-        fig      : the figure to draw on
-        Y, R     : the point's output and real interest rate
-        label    : the point's name
-        position : where the name goes, e.g. from label_side
-        edge     : the half-width of the output axis
-    """
-    # Step 1: dashed guides from the left axis to the point and down to the bottom
-    fig.add_trace(go.Scatter(x=[-edge, Y, Y], y=[R, R, R_RANGE[0]], mode="lines", showlegend=False,
-                             line=dict(color="black", width=1, dash="dash")))
-    # Step 2: the dot and its name
-    fig.add_trace(go.Scatter(x=[Y], y=[R], mode="markers+text", text=[label], textposition=position,
-                             textfont=dict(size=16), showlegend=False, marker=dict(color="black", size=12)))
-
-
-def add_arrow(fig, x0, y0, x1, y1):
-    """Draw an arrow from (x0, y0) to (x1, y1) in axis units; nothing if they are the same.
-
-    Arguments
-        fig    : the figure to draw on
-        x0, y0 : where the arrow starts
-        x1, y1 : where it points
-    """
-    # `!=` means "is not equal to". `add_annotation` with axref="x" and ayref="y"
-    # draws the arrow from (ax, ay) to (x, y), both in axis units.
-    if (x0, y0) != (x1, y1):
-        fig.add_annotation(x=x1, y=y1, ax=x0, ay=y0, xref="x", yref="y", axref="x", ayref="y", text="",
-                           showarrow=True, arrowhead=3, arrowwidth=2, arrowcolor="black")
-
-
-def is_axes(fig, title, edge=EDGE):
-    """Fixed axes for every IS diagram (no tick in the bottom-left corner), with a title.
-
-    Arguments
-        fig   : the figure to set up
-        title : the title, with a readout of the numbers
-        edge  : the half-width of the output axis
-    """
-    # with edge = 10, list(range(2 - edge, edge + 1, 2)) is -8, -6, ..., 10
-    fig.update_layout(title=title,
-                      xaxis=dict(title="Short-run output, Ỹ (percent)", range=[-edge, edge],
-                                 tickvals=list(range(2 - edge, edge + 1, 2)), zeroline=False),
-                      yaxis=dict(title="Real interest rate, R (percent)", range=R_RANGE,
-                                 tickvals=list(range(1, 11)), zeroline=False))
-```
-
-:::
 
 <!-- cell -->
 
@@ -949,65 +600,12 @@ $$\uparrow \text{interest rate} \;\Rightarrow\; \downarrow \text{investment} \;\
 A higher interest rate makes borrowing more expensive. Firms buy fewer machines and build fewer factories,
 and households buy fewer new houses, which also count as investment. Less demand for goods means that
 firms produce less. The IS curve is the line that collects all these (output, interest rate) pairs. Choose
-an interest rate with the slider and read off investment and output in the title.
+an interest rate with the slider `R` and read output in the sentence above the graph.
 
-The function `introducing_is` only calls `is_curve` and the drawing tools of Model in code, so all of its
-code is drawing code: it draws the IS curve and marks the economy at the interest rate $R$.
-
-```{python}
-#| kind: drawing
-# @title Drawing code: Fig. 1, the IS curve and the economy at R
-def introducing_is(R=5.0):
-    """The IS curve, with the economy at the real interest rate R.
-
-    Draws Fig. 1 (adapted from Fig. 11.1 in Jones). The title follows the chain of
-    the chapter: R, then the investment share, then short-run output.
-
-    Arguments
-        R : the real interest rate, in percent
-    Returns
-        a Plotly figure
-    """
-    # Step 1: short-run output at R, on the IS curve (equation 3)
-    Y = is_curve(R)
-
-    # Step 2: the curve, and a dot (with no name) where the economy is
-    fig = go.Figure()
-    add_is(fig, "IS curve", BLUE)
-    add_point(fig, Y, R, "")
-
-    # Step 3: the title reports R, the investment share at R and output
-    title = (
-        f"R = {R:.1f}%  →  investment = {investment_share(R):.1f}% of Ȳ  "
-        f"→  Ỹ = {Y:.1f}%"
-    )
-    is_axes(fig, title)
-    return fig
-```
+The command [`plot`](https://quarcs-lab.github.io/pymacro102/reference/command-plot.html) draws the curve. Here the interest rate has just risen from 5 to 7 percent, and the open point is the economy before.
 
 ```{python}
-#| kind: widget
-# Fig. 1 with a slider. `interact` turns each argument of introducing_is into a
-# slider, and draws the figure again every time you move one; `FloatSlider` is a
-# slider for decimal numbers. The `;` at the end only hides an extra line of text.
-interact(
-    introducing_is,
-    R=FloatSlider(value=5.0, min=1.0, max=9.0, step=0.5,
-                  description="real interest rate R (%)", style=WIDE),
-);
-```
-
-```{python}
-#| kind: website
-# @title Website version: Fig. 1 with a precomputed slider for the real interest rate
-# one picture of Fig. 1 per value of R; the slider shows one at a time
-slider_figure(
-    introducing_is,
-    "R",
-    [2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0],     # the values of R
-    start=5.0,
-    label="real interest rate R (%)",
-)
+pm.is_curve().change(R=7).plot()
 ```
 
 **Source.** Adapted from Fig. 11.1 in Jones (2024), [*Macroeconomics*, 6th ed.](https://wwnorton.com/books/9781324063612)
@@ -1023,11 +621,11 @@ slider_figure(
   is at potential.
 
 **Your turn.** At what real interest rate would output be 4 percent *above* potential? Find it with the
-slider, then check it with `is_curve`.
+slider, then check it with `pm.is_curve(R=...)["Y_tilde"]`.
 
 <details><summary>Hint</summary>
 
-Output rises by 2 points for every point that $R$ falls below 5 percent. Try `is_curve(3.0)`.
+Output rises by 2 points for every point that $R$ falls below 5 percent. Try `R=3`.
 
 </details>
 
@@ -1047,79 +645,12 @@ The textbook keeps this convention for two reasons: in Chapter 12 the interest r
 variable, and economists put the price (here the interest rate, the price of borrowing) on the vertical axis,
 as in supply and demand.
 
-The black dot is the point where $R = \bar{r}$. There the IS equation gives $\tilde{Y} = \bar{a}$: with no demand
-shock, output is at potential. When you change a parameter, the baseline curve IS stays behind as a dashed gray
-line and the new curve is called IS′.
-
-The function `is_diagram` only calls the drawing tools of Model in code, so all of its code is drawing code:
-it draws the IS curve for the chosen parameters and marks the point where $R = \bar{r}$.
+The point of the graph is the economy at $R = \bar{r}$. There the IS equation gives $\tilde{Y} = \bar{a}$: with no demand
+shock, output is at potential. Here $\bar{b}$ doubles from 2 to 4. The baseline curve stays behind as a dashed
+line, and the solid line is the new curve. Move the other sliders too.
 
 ```{python}
-#| kind: drawing
-# @title Drawing code: Fig. 2, the IS curve and its three parameters
-def is_diagram(a=A_BAR, b=B_BAR, r_bar=R_BAR):
-    """The IS curve Y~ = a - b (R - r_bar), with the point where R = r_bar.
-
-    Draws Fig. 2 (adapted from Fig. 11.2 in Jones). At R = r-bar the IS curve gives
-    Y~ = a-bar. When a parameter differs from the baseline, the baseline curve IS
-    stays behind as a dashed gray line, and the new curve is called IS'.
-
-    Arguments
-        a     : the aggregate demand shock, a-bar
-        b     : the sensitivity of investment to the interest rate, b-bar
-        r_bar : the marginal product of capital, r-bar, in percent
-    Returns
-        a Plotly figure
-    """
-    # Step 1: the curves. `(a, b, r_bar) != (A_BAR, B_BAR, R_BAR)` compares three
-    # numbers at once: it is true as soon as one of them differs from the baseline
-    fig = go.Figure()
-    if (a, b, r_bar) != (A_BAR, B_BAR, R_BAR):
-        old_label = "IS"
-        if labels_crowd(a, b, r_bar):
-            old_label = ""          # the two names would overlap: keep only the new one
-        add_is(fig, old_label, GRAY, dash="dash")      # the baseline, dashed gray
-        add_is(fig, "IS′", BLUE, a, b, r_bar)            # the new curve IS'
-    else:
-        add_is(fig, "IS", BLUE)
-
-    # Step 2: the point where R = r-bar, so that Y~ = a-bar
-    add_point(fig, a, r_bar, "R = r̄")
-
-    # Step 3: the title writes out the IS equation with the chosen numbers
-    title = (
-        f"IS: Ỹ = {a:.2f} − {b:.2f} × (R − {r_bar:.2f});   "
-        f"at R = r̄ = {r_bar:.2f}%, Ỹ = {a:.2f}%"
-    )
-    is_axes(fig, title)
-    return fig
-```
-
-```{python}
-#| kind: widget
-# Fig. 2 with sliders for the three parameters of the IS curve
-interact(
-    is_diagram,
-    a=FloatSlider(value=0.0, min=-4.0, max=4.0, step=0.5,
-                  description="demand shock ā", style=WIDE),
-    b=FloatSlider(value=2.0, min=0.5, max=4.0, step=0.25,
-                  description="sensitivity of investment b̄", style=WIDE),
-    r_bar=FloatSlider(value=5.0, min=2.0, max=8.0, step=0.5,
-                      description="marginal product of capital r̄ (%)", style=WIDE),
-);
-```
-
-```{python}
-#| kind: website
-# @title Website version: Fig. 2 with a precomputed slider for the slope parameter b
-# one picture of Fig. 2 per value of b
-slider_figure(
-    is_diagram,
-    "b",
-    [0.5, 1.0, 1.5, 2.0, 3.0, 4.0],     # the values of b
-    start=2.0,
-    label="sensitivity of investment b̄",
-)
+pm.is_curve().change(b=4).plot()
 ```
 
 **Source.** Adapted from Fig. 11.2 in Jones (2024), [*Macroeconomics*, 6th ed.](https://wwnorton.com/books/9781324063612)
@@ -1128,17 +659,17 @@ slider_figure(
 
 **What to notice.**
 
-- $\bar{b}$ turns the curve around the dot. A **higher** $\bar{b}$ makes the IS curve **flatter**: investment reacts
+- $\bar{b}$ turns the curve around the point. A **higher** $\bar{b}$ makes the IS curve **flatter**: investment reacts
   more to the interest rate, so the same change in $R$ moves output more.
-- $\bar{a}$ moves the whole curve left or right, one for one: the dot moves to $\tilde{Y} = \bar{a}$.
-- $\bar{r}$ moves the whole curve up or down: the dot is always at the height $R = \bar{r}$.
+- $\bar{a}$ moves the whole curve left or right, one for one: the point moves to $\tilde{Y} = \bar{a}$.
+- $\bar{r}$ moves the whole curve up or down: the curve always crosses $\tilde{Y} = \bar{a}$ at the height $R = \bar{r}$.
 
 **Your turn.** With $\bar{b} = 4$, how much does output fall when $R$ rises from 5 to 6 percent? Compare with the
 baseline $\bar{b} = 2$.
 
 <details><summary>Hint</summary>
 
-Pass the slope as an argument: `is_curve(6.0, b=4.0)`.
+Write both numbers in the parentheses: `pm.is_curve(R=6, b=4)["Y_tilde"]`.
 
 </details>
 
@@ -1159,118 +690,16 @@ Two basic experiments: a change in the real interest rate moves the economy alon
 
 **Goal.** See that when only the real interest rate changes, the economy slides along the IS curve: a **movement along** it.
 
-The economy starts at its long-run values, point $A$: $R = \bar{r} = 5$ percent and $\tilde{Y} = 0$. Suppose the real
+The economy starts at its long-run values, point $A$, the open point of the graph: $R = \bar{r} = 5$ percent and $\tilde{Y} = 0$. Suppose the real
 interest rate rises to $R' = 6$ percent. The IS curve is a graph of output against the interest rate, so nothing
-shifts: we simply read the new output off the same curve, at point $B$.
+shifts: we simply read the new output off the same curve, at point $B$, the full point.
 
 The textbook uses the same diagram for many experiments: a new interest rate (Figs. 11.3 and 11.7), a new
-demand shock (Figs. 11.4 and 11.8) and a new marginal product of capital (Fig. 11.9). So we write **one**
-function, `is_experiment`, for all five figures. Its arguments are the new values after the change: `R_new`
-($R'$), `a_new` ($\bar{a}'$), `r_new` ($\bar{r}'$) and the slope `b`. Their defaults are the baseline, so with no
-arguments nothing changes. Whenever the curve moves, the old one stays behind as a dashed gray line. If you combine
-extreme slider values, point $B$ can lie beyond $\pm 8$ percent; then the output axis widens so that $B$ stays in view.
-
-The only number `is_experiment` computes is output at $B$, with `is_curve`, so the whole function is drawing
-code: it draws the old and the new curve, the points $A$ and $B$, and the arrows between them.
+demand shock (Figs. 11.4 and 11.8) and a new marginal product of capital (Fig. 11.9). With the library, only the
+number in the parentheses of `change` is different. Press **Step by step** under the graph to follow the experiment one step at a time.
 
 ```{python}
-#| kind: drawing
-# @title Drawing code: Fig. 3 (and Figs. 4, 7, 8, 9), the economy moves from A to B
-def is_experiment(R_new=R_BAR, a_new=A_BAR, r_new=R_BAR, b=B_BAR):
-    """One IS experiment: the economy moves from A (the baseline) to B.
-
-    Draws Fig. 3, and also Figs. 4, 7, 8 and 9 (adapted from Fig. 11.3, 11.4 and
-    11.7-11.9 in Jones). A is the baseline, R = r-bar and Y~ = 0; B is on the new IS
-    curve, at the new interest rate. The defaults are the baseline: nothing changes.
-
-    Arguments
-        R_new : the new real interest rate, R', in percent
-        a_new : the new demand shock, a-bar'
-        r_new : the new marginal product of capital, r-bar', in percent
-        b     : the sensitivity of investment to the interest rate, b-bar
-    Returns
-        a Plotly figure
-    """
-    # Step 1: output at B, on the new IS curve (equation 3)
-    Y_B = is_curve(R_new, a_new, b, r_new)
-    # the new curve at R = 7.5, where an arrow shows the shift
-    Y_shift = is_curve(7.5, a_new, b, r_new)
-    # widen the output axis only when needed
-    edge = max(axis_edge([Y_B]), axis_edge([Y_shift], room=0.5))
-    # true when the curve moves: one of its three parameters is not the baseline
-    shifted = (a_new, r_new, b) != (A_BAR, R_BAR, B_BAR)
-
-    # Step 2: the curves; when the curve moves, the old one stays as a dashed line
-    fig = go.Figure()
-    if shifted:
-        old_label = "IS"
-        if labels_crowd(a_new, b, r_new, edge):
-            old_label = ""          # the two names would overlap: keep only the new one
-        add_is(fig, old_label, GRAY, dash="dash", edge=edge)
-        add_is(fig, "IS′", BLUE, a_new, b, r_new, edge=edge)
-        add_arrow(fig, is_curve(7.5), 7.5, Y_shift, 7.5)      # the shift of the curve
-    else:
-        add_is(fig, "IS", BLUE, edge=edge)
-    # a dotted guide: the new curve passes through the point Y~ = a', R = r-bar'
-    if r_new != R_BAR:
-        fig.add_shape(
-            type="line",
-            x0=-edge,
-            y0=r_new,
-            x1=a_new,
-            y1=r_new,
-            line=dict(color=GRAY, dash="dot"),
-        )
-
-    # Step 3: the points; A is on the old curve, B on the new one
-    side_A = label_side(0.0, is_curve(R_BAR, a_new, b, r_new))
-    add_point(fig, 0.0, R_BAR, "A", side_A, edge)
-    if (Y_B, R_new) != (0.0, R_BAR):
-        side_B = label_side(Y_B, is_curve(R_new))
-        add_point(fig, Y_B, R_new, "B", side_B, edge)
-    # the arrows: the change in the interest rate (left), the change in output
-    add_arrow(fig, 0.7 - edge, R_BAR, 0.7 - edge, R_new)
-    add_arrow(fig, 0.0, 0.6, Y_B, 0.6)
-
-    # Step 4: the title reports the new values and the move from A to B
-    title = (
-        f"R′ = {R_new:.2f}%, ā′ = {a_new:.2f}, r̄′ = {r_new:.2f}%, b̄ = {b:.2f}:   "
-        f"Ỹ = 0.00% → {Y_B:.2f}%  (A → B)"
-    )
-    is_axes(fig, title, edge)
-    return fig
-```
-
-Each of the five figures gets the same four sliders; only the starting values differ. Here the new interest rate
-starts at the textbook's $R' = 6$ percent.
-
-```{python}
-#| kind: widget
-# Fig. 3 with sliders: the new interest rate R' starts at the textbook's 6 percent
-interact(
-    is_experiment,
-    R_new=FloatSlider(value=6.0, min=2.0, max=8.0, step=0.5,
-                      description="new interest rate R′ (%)", style=WIDE),
-    a_new=FloatSlider(value=0.0, min=-4.0, max=4.0, step=0.5,
-                      description="new demand shock ā′", style=WIDE),
-    r_new=FloatSlider(value=5.0, min=3.0, max=7.0, step=0.25,
-                      description="new marginal product r̄′ (%)", style=WIDE),
-    b=FloatSlider(value=2.0, min=1.0, max=3.0, step=0.25,
-                  description="sensitivity of investment b̄", style=WIDE),
-);
-```
-
-```{python}
-#| kind: website
-# @title Website version: Fig. 3 with a precomputed slider for the new interest rate
-# one picture of Fig. 3 per value of R'
-slider_figure(
-    is_experiment,
-    "R_new",
-    [5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0],     # the values of R'
-    start=6.0,
-    label="new interest rate R′ (%)",
-)
+pm.is_curve().change(R=6).plot()
 ```
 
 **Source.** Adapted from Fig. 11.3 in Jones (2024), [*Macroeconomics*, 6th ed.](https://wwnorton.com/books/9781324063612)
@@ -1290,20 +719,19 @@ slider_figure(
 #### Key numbers: the textbook's example
 
 The textbook plugs $\bar{a} = 0$, $\bar{b} = 2$, $R = \bar{r} = 5\%$ and $R' = 6\%$ into the IS curve (equation 3).
-A *loop* repeats the same line for several interest rates.
+
+With a list in square brackets, `table` has one row for each interest rate.
 
 ```{python}
-# Output at R = 5, 6 and 7 percent (equation 3), with b-bar = 2 and with b-bar = 3
-for R in [5.0, 6.0, 7.0]:
-    print(f"R = {R:.1f}%:  Y~ = {is_curve(R):.1f}%   "
-          f"(with b = 3: {is_curve(R, b=3.0):.1f}%)")
+print(pm.is_curve().table(R=[5, 6, 7]))
+print(pm.is_curve(b=3).table(R=[5, 6, 7]))
 ```
 
 Output falls from 0 to $-2$ percent, as in the textbook: each percentage point on the interest rate lowers output
 by $\bar{b} = 2$ points. With $\bar{b} = 3$ it falls by 3 points per point.
 
 **Your turn.** The Fed would like to keep output at least 1 percent above potential. What is the highest real
-interest rate that does that in the baseline? Check it with `is_curve`, and then move the slider to it.
+interest rate that does that in the baseline? Check it with `pm.is_curve(R=...)["Y_tilde"]`, and then move the slider to it.
 
 <details><summary>Hint</summary>
 
@@ -1326,35 +754,10 @@ The IS curve shifts out. With the interest rate still at $\bar{r}$, the economy 
 one for one with the shock: $\tilde{Y} = \bar{a}'$.
 
 The textbook's figure has no number for $\bar{a}'$. We start at $\bar{a}' = 2$, the shock of the textbook's multiplier
-example below. It is the same `is_experiment` function as in Fig. 3, with a different slider moved.
+example below.
 
 ```{python}
-#| kind: widget
-# Fig. 4 with sliders: the new demand shock a' starts at 2
-interact(
-    is_experiment,
-    R_new=FloatSlider(value=5.0, min=2.0, max=8.0, step=0.5,
-                      description="new interest rate R′ (%)", style=WIDE),
-    a_new=FloatSlider(value=2.0, min=-4.0, max=4.0, step=0.5,
-                      description="new demand shock ā′", style=WIDE),
-    r_new=FloatSlider(value=5.0, min=3.0, max=7.0, step=0.25,
-                      description="new marginal product r̄′ (%)", style=WIDE),
-    b=FloatSlider(value=2.0, min=1.0, max=3.0, step=0.25,
-                  description="sensitivity of investment b̄", style=WIDE),
-);
-```
-
-```{python}
-#| kind: website
-# @title Website version: Fig. 4 with a precomputed slider for the new demand shock
-# one picture of Fig. 4 per value of a'
-slider_figure(
-    is_experiment,
-    "a_new",
-    [-2.0, -1.0, 0.0, 1.0, 2.0, 3.0, 4.0],     # the values of a'
-    start=2.0,
-    label="new demand shock ā′",
-)
+pm.is_curve().change(a=2).plot()
 ```
 
 **Source.** Adapted from Fig. 11.4 in Jones (2024), [*Macroeconomics*, 6th ed.](https://wwnorton.com/books/9781324063612)
@@ -1363,7 +766,7 @@ slider_figure(
 
 **What to notice.**
 
-- The new curve IS′ lies 2 points to the right of the old one at every interest rate. At $R = \bar{r}$, output rises
+- The new curve lies 2 points to the right of the old one, the dashed line, at every interest rate. At $R = \bar{r}$, output rises
   from 0 to 2 percent: one for one with the shock.
 - Move $\bar{b}$: the new curve turns around point $B$, which stays at $\tilde{Y} = 2$. At $R = \bar{r}$ the interest-rate
   term is zero, so only $\bar{a}$ matters there.
@@ -1383,7 +786,7 @@ The textbook sums up Figs. 3 and 4 in one rule:
 | the marginal product of capital $\bar{r}$ | a **shift**: out (up) when $\bar{r}$ rises | better technology, or an earthquake (Fig. 9) |
 | potential output $\bar{Y}_t$ | **nothing**: $\bar{Y}_t$ is not in the equation | a new technology raises actual and potential output alike |
 
-In `is_experiment`, the first row is the slider $R'$; all the other sliders shift the curve.
+Among the sliders, `R` is the first row of this table. All the other sliders shift or turn the curve.
 
 <!-- cell -->
 
@@ -1397,30 +800,10 @@ gives the IS curve times a **multiplier** (equation 5):
 $$\tilde{Y}_t = \frac{1}{1 - \bar{x}} \times \left[\bar{a} - \bar{b}\,(R_t - \bar{r})\right].$$
 
 ```{python}
-def multiplier(x):
-    """The multiplier of the IS curve.
-
-    Equation (5): multiplier = 1 / (1 - x), when consumption rises by x for each
-    point of short-run output Y~.
-
-    Arguments
-        x : the rise in consumption per point of Y~, x-bar (between 0 and 1)
-    Returns
-        the multiplier, 1 / (1 - x)
-    """
-    return 1 / (1 - x)
-
-
-# the textbook's example
-x = 1 / 3
-# without the multiplier: a +2 demand shock, and R up by half a point (equation 3)
-Y_shock, Y_rate = is_curve(R_BAR, a=2.0), is_curve(5.5)
-print(f"x = 1/3:  multiplier = {multiplier(x):.2f}")
-# with the multiplier, each effect is multiplied by 1 / (1 - x)
-print(f"Demand shock a = +2:  Y~ = {Y_shock:.1f}% without, "
-      f"{multiplier(x) * Y_shock:.1f}% with the multiplier")
-print(f"R up by 0.5 point:   Y~ = {Y_rate:.1f}% without, "
-      f"{multiplier(x) * Y_rate:.1f}% with the multiplier")
+with_x = pm.is_curve(x=1/3)
+print(f"x = 1/3: multiplier {with_x['multiplier']:.2f}")
+print(f"Demand shock a = +2: {pm.is_curve(a=2)['Y_tilde']:.1f}% without, {with_x.change(a=2)['Y_tilde']:.1f}% with the multiplier")
+print(f"R up by 0.5 point:   {pm.is_curve(R=5.5)['Y_tilde']:.1f}% without, {with_x.change(R=5.5)['Y_tilde']:.1f}% with the multiplier")
 ```
 
 These are the textbook's numbers: a multiplier of 1.5, a shock of 2 percent that raises output by 3 percent, and
@@ -1428,12 +811,18 @@ an interest-rate increase that lowers output by 1.5 percent instead of 1 percent
 the form of the IS curve, only the size of its intercept and slope. That is why the textbook keeps writing
 $\tilde{Y}_t = \bar{a} - \bar{b}(R_t - \bar{r})$, with $\bar{a}$ and $\bar{b}$ already including any multiplier.
 
+The graph named `"multiplier"` adds up the rounds of spending after the demand shock of 2 percent. Move `x` and watch how fast the rounds become smaller.
+
+```{python}
+pm.is_curve(x=1/3).change(a=2).plot("multiplier")
+```
+
 **Your turn.** With the multiplier, is the IS curve flatter or steeper? Compute the fall in output when $R$ rises from
 5 to 6 percent, with $\bar{x} = 0$, $\bar{x} = 1/3$ and $\bar{x} = 1/2$.
 
 <details><summary>Hint</summary>
 
-Multiply `is_curve(6.0)` by `multiplier(0.0)`, `multiplier(1 / 3)` and `multiplier(0.5)`. A curve along which output
+Use `pm.is_curve(R=6, x=...)["Y_tilde"]` with each value of $\bar{x}$. A curve along which output
 moves more for the same change in $R$ is flatter.
 
 </details>
@@ -1466,266 +855,17 @@ retirement, and falls back to its low level at the retirement age. The income le
 only their relative size matters. With no interest, the budget only requires that lifetime consumption equals
 lifetime income, so the smooth consumption level is simply average income (equation 6 with $R = 0$).
 
+The function [`pm.life_cycle`](https://quarcs-lab.github.io/pymacro102/reference/life_cycle.html) has this profile. Its table shows how much people consume each year in the baseline, and how much they save.
+
 ```{python}
-def income_profile(age, y_low=1.0, y_high=7.5, retire=65):
-    """Stylized income at each age (Fig. 5).
-
-    Low until age 20, rising to a peak at age 50, flat until five years before
-    retirement, and back to the low level at the retirement age.
-
-    Arguments
-        age    : one age, or an array of ages, in years
-        y_low  : income when young and old
-        y_high : peak income, from age 50
-        retire : the retirement age
-    Returns
-        income at each age
-    """
-    # the corners of the profile: income at these ages
-    ages = [0, 20, 50, retire - 5, retire, 200]
-    incomes = [y_low, y_low, y_high, y_high, y_low, y_low]
-    # `np.interp(age, ages, incomes)` draws straight lines between the points
-    # (ages, incomes) and reads off the income at every `age`
-    return np.interp(age, ages, incomes)
-
-
-def lifetime_consumption(y_low=1.0, y_high=7.5, retire=65, T=80):
-    """Life-cycle model: constant consumption equal to average income.
-
-    Equation (6) with R = 0: lifetime consumption equals lifetime income, so the
-    smooth consumption level is average income over a life of T years.
-
-    Arguments
-        y_low, y_high, retire : the income profile (income_profile)
-        T                     : the length of life, in years
-    Returns
-        c      : consumption, the same every year
-        saving : saving (+) or dissaving (-) in each year of life (an array)
-    """
-    # `np.arange(0, T) + 0.5` is 0.5, 1.5, ...: the middle of each year of life
-    age = np.arange(0, T) + 0.5
-    income = income_profile(age, y_low, y_high, retire)
-    # `.mean()` is average income per year. A function can return two results at
-    # once, separated by a comma: consumption, and saving each year
-    return income.mean(), income - income.mean()
+pm.life_cycle().table()
 ```
 
-In the baseline, how much do people consume each year, and how much do they save and dissave?
+Everything saved in middle age is used up by the end of life: `saved` is the saving of the middle years, and it is also all the borrowing and dissaving together. Now the figure. The
+shaded areas are the gaps between income and consumption: borrowing, saving and dissaving.
 
 ```{python}
-# The baseline life: consumption, and the totals saved and dissaved
-c, saving = lifetime_consumption()
-print(f"Consumption every year: {c:.2f}")
-# `saving[saving > 0]` keeps only the years in which saving is positive, and
-# `.sum()` adds them up
-print(f"Saved over the working years:            {saving[saving > 0].sum():.2f}")
-print(f"Borrowed when young + dissaved when old: {-saving[saving < 0].sum():.2f}")
-```
-
-Everything saved in middle age is used up by the end of life: the two totals are equal. Now the figure. The
-shaded areas are the gaps between income and consumption: green for saving, blue for borrowing and dissaving.
-`life_cycle_path` computes what the figure shows: income at every age, consumption, and the ages at which
-people save.
-
-```{python}
-def life_cycle_path(y_low, y_high, retire, T):
-    """Income, consumption and the saving years over a lifetime (Fig. 5).
-
-    The life-cycle model, equation (6) with R = 0: consumption c is average income
-    (lifetime_consumption), and people save at the ages where income is at least c.
-
-    Arguments
-        y_low, y_high, retire : the income profile (income_profile)
-        T                     : the length of life, in years
-    Returns
-        ages   : 801 ages from 0 to T, the points at which we draw
-        income : income at each of those ages
-        c      : consumption, the same every year
-        saver  : the ages at which income is at least consumption (the saving years)
-    """
-    # Step 1: consumption, the same every year
-    c, saving = lifetime_consumption(y_low, y_high, retire, T)
-    # Step 2: income at 801 ages from 0 to T
-    ages = np.linspace(0, T, 801)
-    income = income_profile(ages, y_low, y_high, retire)
-    # Step 3: `ages[income >= c]` keeps the ages at which income is at least c
-    saver = ages[income >= c]
-    return ages, income, c, saver
-```
-
-```{python}
-#| kind: drawing
-# @title Drawing code: Fig. 5, the shaded areas and the labels
-def add_band(fig, lower, upper, ages, color):
-    """Shade the area between two lines.
-
-    Draws the shaded areas of Fig. 5: two invisible lines, and the color between them.
-
-    Arguments
-        fig   : the figure to draw on
-        lower : the lower line, one value per age
-        upper : the upper line, one value per age
-        ages  : the ages, across
-        color : the fill color
-    """
-    # Step 1: the lower line, invisible (width 0)
-    fig.add_trace(
-        go.Scatter(
-            x=ages,
-            y=lower,
-            mode="lines",
-            line=dict(width=0),
-            showlegend=False,
-            hoverinfo="skip",
-        )
-    )
-    # Step 2: the upper line, also invisible. `fill="tonexty"` colors the area
-    # between this line and the line drawn just before it
-    fig.add_trace(
-        go.Scatter(
-            x=ages,
-            y=upper,
-            mode="lines",
-            line=dict(width=0),
-            showlegend=False,
-            hoverinfo="skip",
-            fill="tonexty",
-            fillcolor=color,
-        )
-    )
-
-
-def label_life_cycle(fig, c, y_low, y_high, retire, T):
-    """Write the names of the two curves and of the three phases of life.
-
-    Draws the labels of Fig. 5.
-
-    Arguments
-        fig                   : the figure to draw on
-        c                     : consumption, the same every year
-        y_low, y_high, retire : the income profile (income_profile)
-        T                     : the length of life, in years
-    """
-    # Step 1: the curve names at the right end: consumption above, income below
-    names = [(c, "Consumption", "bottom", TEAL), (y_low, "Income", "top", BLUE)]
-    for y, text, side, color in names:
-        fig.add_annotation(
-            x=T,
-            y=y,
-            text=text,
-            xanchor="right",
-            yanchor=side,
-            showarrow=False,
-            font=dict(size=15, color=color),
-        )
-    # Step 2: the three phases, in the middle of each shaded area
-    phases = [
-        (10, (y_low + c) / 2, "Borrowing or<br>help from family"),
-        ((50 + retire - 5) / 2, (c + y_high) / 2, "Saving"),
-        ((retire + T) / 2, (y_low + c) / 2, "Dissaving<br>(using savings)"),
-    ]
-    for x, y, text in phases:
-        fig.add_annotation(x=x, y=y, text=text, showarrow=False, font=dict(size=13))
-```
-
-```{python}
-#| kind: drawing
-# @title Drawing code: Fig. 5, the life-cycle model
-def life_cycle(y_low=1.0, y_high=7.5, retire=65, T=80):
-    """Income over a lifetime and the smooth consumption of the life-cycle model.
-
-    Draws Fig. 5 (adapted from Fig. 11.5 in Jones): green for saving, blue for
-    borrowing and dissaving.
-
-    Arguments
-        y_low  : income when young and old
-        y_high : peak income, from age 50
-        retire : the retirement age
-        T      : the length of life, in years
-    Returns
-        a Plotly figure
-    """
-    # Step 1: the numbers of the figure (life_cycle_path)
-    ages, income, c, saver = life_cycle_path(y_low, y_high, retire, T)
-    # `np.full(801, c)` is 801 copies of the number c: the flat consumption line
-    flat = np.full(801, c)
-
-    # Step 2: the shaded areas. `np.minimum(income, c)` takes the smaller of the two
-    # at every age, so the blue band covers only the ages where income is below
-    # consumption; `np.maximum` takes the larger, for the green band
-    fig = go.Figure()
-    add_band(fig, np.minimum(income, c), flat, ages, "rgba(90,160,216,0.35)")
-    add_band(fig, flat, np.maximum(income, c), ages, "rgba(127,178,58,0.35)")
-
-    # Step 3: income (solid) and consumption (dashed), then the labels
-    fig.add_trace(
-        go.Scatter(
-            x=ages,
-            y=income,
-            name="Income",
-            showlegend=False,
-            line=dict(color=BLUE, width=4),
-        )
-    )
-    fig.add_trace(
-        go.Scatter(
-            x=ages,
-            y=flat,
-            name="Consumption",
-            showlegend=False,
-            line=dict(color=TEAL, width=4, dash="dash"),
-        )
-    )
-    label_life_cycle(fig, c, y_low, y_high, retire, T)
-
-    # Step 4: the title reports consumption and the saving years
-    title = (
-        f"Consumption = average income = {c:.2f} a year; "
-        f"saving from age {saver.min():.0f} to {saver.max():.0f}"
-    )
-    fig.update_layout(
-        title=title,
-        xaxis=dict(
-            title="Age in years",
-            range=[0, 96],
-            tickvals=list(range(10, 100, 10)),
-        ),
-        yaxis=dict(
-            title="Income and consumption",
-            range=[0, 10.5],
-            tickvals=[2, 4, 6, 8, 10],
-        ),
-    )
-    return fig
-```
-
-```{python}
-#| kind: widget
-# Fig. 5 with sliders. `IntSlider` is a slider for whole numbers (years)
-interact(
-    life_cycle,
-    y_low=FloatSlider(value=1.0, min=0.5, max=2.0, step=0.5,
-                      description="income when young and old", style=WIDE),
-    y_high=FloatSlider(value=7.5, min=5.0, max=10.0, step=0.5,
-                       description="peak income (age 50)", style=WIDE),
-    retire=IntSlider(value=65, min=55, max=75, step=1,
-                     description="retirement age", style=WIDE),
-    T=IntSlider(value=80, min=76, max=95, step=1,
-                description="length of life T (years)", style=WIDE),
-);
-```
-
-```{python}
-#| kind: website
-# @title Website version: Fig. 5 with a precomputed slider for the length of life
-# one picture of Fig. 5 per value of T
-slider_figure(
-    life_cycle,
-    "T",
-    [76, 80, 85, 90, 95],     # the values of T
-    start=80,
-    label="length of life T (years)",
-)
+pm.life_cycle().plot()
 ```
 
 **Source.** Adapted from Fig. 11.5 in Jones (2024), [*Macroeconomics*, 6th ed.](https://wwnorton.com/books/9781324063612)
@@ -1746,8 +886,7 @@ with the life-cycle idea.
 
 <details><summary>Hint</summary>
 
-Compare `lifetime_consumption(retire=70)[0]` with `lifetime_consumption()[0]`. The `[0]` picks the first of the
-two results. Working longer raises lifetime income.
+Compare `pm.life_cycle(retire=70)["C"]` with `pm.life_cycle()["C"]`. Working longer raises lifetime income.
 
 </details>
 
@@ -1768,235 +907,21 @@ of the unemployment rate: with no stimulus package, and with a "low" and a "high
 
 Unlike most data figures in this book, its forecasts stay **U.S.-only**: the CBO forecasts only the U.S. economy, and no
 other country published forecasts with and without its stimulus package in the same way, so there is nothing
-comparable to add for other countries; only Bolivia's actual unemployment rate can be added, from the legend. (Chapter 10's notebook compares unemployment rates across 40 economies.)
+comparable to add for other countries. (Chapter 10's notebook compares unemployment rates across 40 economies.)
+
+The function [`pm.facts.unemployment_forecasts`](https://quarcs-lab.github.io/pymacro102/facts/unemployment_forecasts.html) draws the three forecasts with the actual unemployment rate of each month (Bureau of Labor Statistics).
+The CBO gave one forecast per year, for the fourth quarter. The library calls the stimulus package "the program". To see only the years of the textbook's figure, write
+`end=2015` in the parentheses.
 
 ```{python}
-# Load the data of Fig. 6. `pd.read_csv` reads a data file into a DataFrame, a
-# table with named columns; `parse_dates=["date"]` turns text such as
-# "2009-10-01" into real dates. `.head(12)` shows the first twelve rows
-data = pd.read_csv(DATA_URL + "fig11-6.csv", parse_dates=["date"])
-data.head(12)
-```
-
-Each row is a month. `unemployment_rate` is the U.S. unemployment rate (Bureau of Labor Statistics), in percent.
-The three CBO columns are almost always empty, shown as `NaN` ("not a number"). The CBO gave one forecast per year,
-for the fourth quarter, so it sits only on the October rows. Is anything else missing?
-
-```{python}
-# The months with no unemployment rate. `.isna()` is true where a value is
-# missing, and `data[...]` keeps the rows where the condition is true
-data[data.unemployment_rate.isna()]
-```
-
-One month has no unemployment rate: October 2025. The Bureau of Labor Statistics did not run its household survey
-during the federal government shutdown that month, so there is a gap in the data. We leave it as a gap rather than
-invent a number. Now we keep the forecast rows and give the columns readable names for the legend.
-
-```{python}
-# The forecast rows, with readable names for the legend. `dropna(subset=[...])`
-# drops the rows where that column is missing (all but the October rows), and
-# `rename(columns={...})` gives columns new names
-forecast = data.dropna(subset=["cbo_no_stimulus"]).rename(
-    columns={
-        "cbo_no_stimulus": "No stimulus package",
-        "cbo_low": "Low estimate",
-        "cbo_high": "High estimate",
-    }
-)
-forecast
-```
-
-The chart draws the forecasts as dashed lines and the monthly data as open circles. The dotted line at 4.8 percent
-is the CBO's long-run unemployment rate, the level all three forecasts reach by 2015. You can switch between the
-textbook's window and all the data up to 2026.
-
-```{python}
-#| kind: drawing
-# @title Drawing code: Fig. 6, the two windows and the actual rate
-# the three forecast columns, one dashed line each
-NAMES = ["No stimulus package", "Low estimate", "High estimate"]
-# Bolivia's counterpart to the actual rate: INE's monthly unemployment rate
-# (the CBO forecasts only the U.S.)
-bolivia = pd.read_csv(DATA_URL + "bolivia.csv", parse_dates=["date"])
-bolivia = bolivia[bolivia.series == "unemployment_m"]
-# the two windows: (date range, unemployment range, ticks of the vertical axis)
-VIEWS = {
-    "2009–2016, as in the textbook": (
-        ["2008-12-01", "2016-12-31"],
-        [3.5, 10.5],
-        [4, 5, 6, 7, 8, 9, 10],
-    ),
-    "2009–2026, all the data": (
-        ["2008-12-01", "2026-12-31"],
-        [2.5, 15.5],
-        [3, 6, 9, 12, 15],
-    ),
-}
-
-
-def add_actual_rate(fig):
-    """Add the monthly unemployment rate and the CBO's long-run rate.
-
-    Draws part of Fig. 6: the data as open circles, and a dotted line at 4.8 percent.
-
-    Arguments
-        fig : the figure to draw on
-    """
-    # Step 1: the actual monthly rate, open circles
-    fig.add_trace(
-        go.Scatter(
-            x=data.date,
-            y=data.unemployment_rate,
-            name="Actual unemployment rate, monthly (BLS)",
-            mode="markers",
-            marker=dict(symbol="circle-open", color="black", size=6),
-        )
-    )
-    # Step 2: the CBO's long-run rate, a dotted line from 2009 to 2019
-    fig.add_trace(
-        go.Scatter(
-            x=["2009-10-01", "2019-10-01"],
-            y=[4.8, 4.8],
-            name="CBO long-run rate, 4.8%",
-            mode="lines",
-            line=dict(color="black", width=1, dash="dot"),
-        )
-    )
-    # Step 3: Bolivia's monthly rate (INE, from October 2015), hidden until
-    # you click it in the legend
-    fig.add_trace(
-        go.Scatter(
-            x=bolivia.date,
-            y=bolivia.value,
-            name="Bolivia, unemployment, monthly (INE)",
-            mode="lines",
-            line=dict(color="#c8102e", width=1.5),
-        )
-    )
-    hide_bolivia(fig)
-```
-
-```{python}
-#| kind: drawing
-# @title Drawing code: Fig. 6, the CBO forecasts and the actual rate
-def cbo_chart(view="2009–2016, as in the textbook"):
-    """The CBO's February 2009 forecasts and the actual monthly unemployment rate.
-
-    Draws Fig. 6 (inspired by Fig. 11.6 in Jones), in one of the two windows of VIEWS.
-
-    Arguments
-        view : the window, a key of VIEWS
-    Returns
-        a Plotly figure
-    """
-    # Step 1: the date range, unemployment range and ticks of the window
-    x_range, y_range, ticks = VIEWS[view]
-
-    # Step 2: the three forecasts. `px.line` with a list `y=[...]` draws one line
-    # per column
-    fig = px.line(
-        forecast,
-        x="date",
-        y=NAMES,
-        markers=True,
-        color_discrete_sequence=[BLUE, TEAL, GREEN],
-        labels={
-            "date": "Year",
-            "value": "Unemployment rate (percent)",
-            "variable": "Series",
-        },
-        title=(
-            "Actual unemployment stayed above even the no-stimulus forecast "
-            "through 2015"
-        ),
-    )
-    fig.update_traces(line_dash="dash", line_width=3)     # forecasts are dashed
-
-    # Step 3: the actual rate and the long-run rate (add_actual_rate)
-    add_actual_rate(fig)
-    # the Covid-19 peak, labeled only in the full window
-    fig.add_annotation(
-        x="2020-04-01",
-        y=14.8,
-        text="April 2020: 14.8%",
-        showarrow=True,
-        arrowhead=2,
-        ax=-90,
-        ay=0,
-        visible=(view != "2009–2016, as in the textbook"),
-    )
-
-    # Step 4: the window; a tick every 2 years from 2010, the legend below
-    fig.update_layout(
-        xaxis=dict(range=x_range, dtick="M24", tick0="2010-01-01"),
-        yaxis=dict(range=y_range, tickvals=ticks),
-        height=540,
-        legend=dict(orientation="h", y=-0.18, yanchor="top"),
-    )
-    return fig
-```
-
-```{python}
-#| kind: widget
-# Fig. 6 with buttons. `ToggleButtons` shows one button per option, and cbo_chart
-# receives the text of the chosen button
-interact(
-    cbo_chart,
-    view=ToggleButtons(options=list(VIEWS), value="2009–2016, as in the textbook",
-                       description="window"),
-);
-```
-
-```{python}
-#| kind: website
-# @title Website version: Fig. 6 with buttons for the textbook's window and all the data
-# the textbook's window, then two buttons that switch the axes ("relayout") and
-# show or hide the April 2020 label, annotations[0]
-fig = cbo_chart()
-book, full = VIEWS["2009–2016, as in the textbook"], VIEWS["2009–2026, all the data"]
-fig.update_layout(
-    margin=dict(t=120),        # room for the buttons between the title and the plot
-    updatemenus=[
-        dict(
-            type="buttons",
-            direction="right",
-            x=0,
-            y=1.02,
-            xanchor="left",
-            yanchor="bottom",
-            buttons=[
-                dict(
-                    label="2009–2016, as in the textbook",
-                    method="relayout",
-                    args=[{
-                        "xaxis.range": book[0],
-                        "yaxis.range": book[1],
-                        "yaxis.tickvals": book[2],
-                        "annotations[0].visible": False,
-                    }],
-                ),
-                dict(
-                    label="2009–2026, all the data",
-                    method="relayout",
-                    args=[{
-                        "xaxis.range": full[0],
-                        "yaxis.range": full[1],
-                        "yaxis.tickvals": full[2],
-                        "annotations[0].visible": True,
-                    }],
-                ),
-            ],
-        )
-    ],
-)
-fig
+forecasts = pm.facts.unemployment_forecasts()
+forecasts.plot()
 ```
 
 **Sources.** Data: [U.S. Bureau of Labor Statistics, Current Population Survey, Unemployment Rate (`UNRATE`), via FRED](https://fred.stlouisfed.org/series/UNRATE);
 forecasts: [Congressional Budget Office, "Estimated Macroeconomic Impacts of H.R. 1 as Passed by the House and by the Senate", letter to Senator Judd Gregg, 11 February 2009, Table 1](https://www.cbo.gov/publication/20474).
 Prepared file: [`data/ch11/fig11-6.csv`](https://github.com/quarcs-lab/macro102-site/blob/main/data/ch11/fig11-6.csv)
 (see the [data notes](https://github.com/quarcs-lab/macro102-site/blob/main/data/ch11/README.md)).
-Bolivia: [INE, Encuesta Continua de Empleo](https://www.ine.gob.bo/), unemployment rate, monthly from October 2015, not seasonally adjusted (no data from June to December 2020), as reported to the [IMF](https://data.imf.org/); the CBO forecasts have no Bolivian counterpart; file [`data/ch11/bolivia.csv`](https://github.com/quarcs-lab/macro102-site/blob/main/data/ch11/bolivia.csv).
 Chart: inspired by Fig. 11.6 in Jones (2024), [*Macroeconomics*, 6th ed.](https://wwnorton.com/books/9781324063612)
 
 <!-- cell -->
@@ -2006,9 +931,12 @@ Chart: inspired by Fig. 11.6 in Jones (2024), [*Macroeconomics*, 6th ed.](https:
 - Without the stimulus, the CBO expected unemployment to peak at 9 percent in 2009 and then fall slowly. With the
   stimulus it expected less: 8.5 percent (low estimate) or 7.7 percent (high estimate) at the end of 2009.
 - The actual rate rose much faster and higher, to 10.0 percent in October 2009, and stayed above even the
-  no-stimulus forecast for years. It reached the CBO's long-run rate of 4.8 percent only in January 2016.
-- Switch to all the data. After 2016 unemployment kept falling, below the CBO's 4.8 percent, until the Covid-19
-  shock of April 2020 pushed it to 14.8 percent, the highest value in the file.
+  no-stimulus forecast for years. It reached 4.8 percent, the CBO's long-run rate and the level of all three
+  forecasts from 2015 on, only in January 2016.
+- After 2016 unemployment kept falling, below the CBO's 4.8 percent, until the Covid-19
+  shock of April 2020 pushed it to 14.8 percent, the highest value in the data.
+- One month has no unemployment rate: October 2025. The Bureau of Labor Statistics did not run its household survey
+  during the federal government shutdown that month, and the library does not invent a number.
 
 <!-- cell -->
 
@@ -2019,27 +947,16 @@ To compare like with like, we also average the three months of each fourth quart
 the CBO's forecasts are fourth-quarter values.
 
 ```{python}
-# Step 1: the monthly rate, labeled by date. `.set_index("date")` labels the rows
-# by date, so `u.loc["2009"]` keeps the months of 2009
-u = data.set_index("date").unemployment_rate
+data = forecasts.data
+data.columns = ["actual", "no stimulus", "low estimate", "high estimate"]           # shorter names
+u = data["actual"]
 print(f"Average unemployment rate in 2009: {u.loc['2009'].mean():.2f}%")
-# the first forecast row is the fourth quarter of 2009
-print(f"CBO forecast for 2009 with no stimulus: "
-      f"{forecast['No stimulus package'].iloc[0]:.1f}%")
-# `.idxmax()` gives the date of the highest value
-print(f"Highest rate 2009-2012: {u.loc['2009':'2012'].max():.1f}% "
-      f"in {u.loc['2009':'2012'].idxmax():%B %Y}")
-# `u[u <= 4.8]` keeps the months at or below the CBO's long-run rate
+print(f"Highest rate 2009-2012: {u.loc['2009':'2012'].max():.1f}% in {u.loc['2009':'2012'].idxmax():%B %Y}")
 print(f"First month at or below 4.8%: {u[u <= 4.8].index[0]:%B %Y}")
-# Step 2: fourth-quarter averages, October to December. `groupby(...)` puts the
-# months of each year in one group, and `.mean()` averages each group (missing
-# values are skipped, so each CBO column keeps its one October value)
-fourth = data[data.date.dt.month >= 10]
-q4 = fourth.groupby(fourth.date.dt.year)[
-    ["unemployment_rate", "cbo_no_stimulus", "cbo_low", "cbo_high"]
-].mean()
-# Step 3: how far the actual rate was above the no-stimulus forecast
-q4["actual minus no stimulus"] = q4.unemployment_rate - q4.cbo_no_stimulus
+
+fourth = data[data.index.month >= 10]                                               # October to December
+q4 = fourth.groupby(fourth.index.year).mean()
+q4["actual minus no stimulus"] = q4["actual"] - q4["no stimulus"]
 q4.loc[2009:2019].round(2)
 ```
 
@@ -2059,7 +976,7 @@ of each year and compare with the CBO's no-stimulus value for that year. In whic
 
 <details><summary>Hint</summary>
 
-Group the whole table: `data.groupby(data.date.dt.year)[["unemployment_rate", "cbo_no_stimulus"]].mean()`, then subtract
+Group the whole table: `data.groupby(data.index.year).mean()`, then subtract
 the two columns as above.
 
 </details>
@@ -2082,35 +999,10 @@ under the return on new capital, $\bar{r}$?
 
 This is again a change in $R$, so it is a **movement along** the IS curve. Firms can now borrow at a rate below the return
 on new capital, so investment rises and the economy moves *down* the curve, from $A$ to $B$: output rises above potential.
-The textbook gives no number for $R'$; we start at $R' = 4$ percent. The function is `is_experiment` from Fig. 3.
+The textbook gives no number for $R'$; we start at $R' = 4$ percent.
 
 ```{python}
-#| kind: widget
-# Fig. 7 with sliders: the new interest rate R' starts at 4 percent, below r-bar
-interact(
-    is_experiment,
-    R_new=FloatSlider(value=4.0, min=2.0, max=8.0, step=0.5,
-                      description="new interest rate R′ (%)", style=WIDE),
-    a_new=FloatSlider(value=0.0, min=-4.0, max=4.0, step=0.5,
-                      description="new demand shock ā′", style=WIDE),
-    r_new=FloatSlider(value=5.0, min=3.0, max=7.0, step=0.25,
-                      description="new marginal product r̄′ (%)", style=WIDE),
-    b=FloatSlider(value=2.0, min=1.0, max=3.0, step=0.25,
-                  description="sensitivity of investment b̄", style=WIDE),
-);
-```
-
-```{python}
-#| kind: website
-# @title Website version: Fig. 7 with a precomputed slider for the new interest rate
-# one picture of Fig. 7 per value of R'
-slider_figure(
-    is_experiment,
-    "R_new",
-    [2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0],     # the values of R'
-    start=4.0,
-    label="new interest rate R′ (%)",
-)
+pm.is_curve().change(R=4).plot()
 ```
 
 **Source.** Adapted from Fig. 11.7 in Jones (2024) (the textbook's answer to Exercise 2(a)), [*Macroeconomics*, 6th ed.](https://wwnorton.com/books/9781324063612)
@@ -2132,7 +1024,7 @@ $R = 2$ percent at the start. What happens to short-run output if the real inter
 
 <details><summary>Hint</summary>
 
-Pass all the parameters to the function: `is_curve(4.0, a=0.0, b=0.75, r_bar=2.0)`, and the same with `1.0`.
+Write all the parameters in the parentheses: `pm.is_curve(R=4, a=0, b=0.75, r_bar=2)["Y_tilde"]`, and the same with `R=1`.
 
 </details>
 
@@ -2147,46 +1039,16 @@ Pass all the parameters to the function: `is_curve(4.0, a=0.0, b=0.75, r_bar=2.0
 
 In the model, pessimistic consumers spend a smaller share of potential output: $\bar{a}_c$ falls. That lowers the aggregate
 demand shock $\bar{a}$, and the IS curve shifts **in**. At an unchanged interest rate $R = \bar{r}$, output falls from $A$ to $B$,
-one for one with the shock. The textbook's example is a fall in $\bar{a}_c$ of 2 percentage points. With our demand shares:
+one for one with the shock. The textbook's example is a fall in $\bar{a}_c$ of 2 percentage points. With the demand shares of the model that we typed:
 
 ```{python}
-# Pessimistic consumers: the consumption share falls from 65 to 63 percent
-a_pessimistic = demand_shock(a_c=63.0)
-# the new demand shock a-bar, and output at R = r-bar (equation 3)
-print(f"a = {a_pessimistic:.1f}:  at R = r_bar, "
-      f"Y~ = {is_curve(R_BAR, a=a_pessimistic):.1f}%")
+islandia.change(a_c=63).table("a", "I", "Y_tilde")
 ```
 
 A 2-point fall in the consumption share lowers $\bar{a}$ to $-2$ and output to 2 percent below potential.
 
 ```{python}
-#| kind: widget
-# Fig. 8 with sliders: the new demand shock a' starts at -2, the textbook's fall
-# in the consumption share
-interact(
-    is_experiment,
-    R_new=FloatSlider(value=5.0, min=2.0, max=8.0, step=0.5,
-                      description="new interest rate R′ (%)", style=WIDE),
-    a_new=FloatSlider(value=-2.0, min=-4.0, max=4.0, step=0.5,
-                      description="new demand shock ā′", style=WIDE),
-    r_new=FloatSlider(value=5.0, min=3.0, max=7.0, step=0.25,
-                      description="new marginal product r̄′ (%)", style=WIDE),
-    b=FloatSlider(value=2.0, min=1.0, max=3.0, step=0.25,
-                  description="sensitivity of investment b̄", style=WIDE),
-);
-```
-
-```{python}
-#| kind: website
-# @title Website version: Fig. 8 with a precomputed slider for the new demand shock
-# one picture of Fig. 8 per value of a'
-slider_figure(
-    is_experiment,
-    "a_new",
-    [-4.0, -3.0, -2.0, -1.0, 0.0],     # the values of a'
-    start=-2.0,
-    label="new demand shock ā′",
-)
+pm.is_curve().change(a=-2).plot()
 ```
 
 **Source.** Adapted from Fig. 11.8 in Jones (2024) (the textbook's answer to Exercise 2(b)), [*Macroeconomics*, 6th ed.](https://wwnorton.com/books/9781324063612)
@@ -2195,19 +1057,19 @@ slider_figure(
 
 **What to notice.**
 
-- The new curve IS′ lies to the left of the old one: at every interest rate, output is 2 points lower.
+- The new curve lies to the left of the old one: at every interest rate, output is 2 points lower.
 - With the interest rate unchanged, the economy ends up at $B$, 2 percent below potential: a recession caused by
   a fall in demand, not by a fall in what the economy can produce.
 - Any of the demand shares works the same way. A cut in government purchases ($\bar{a}_g$) or a rise in imports ($\bar{a}_{im}$)
   also shifts the curve in.
 
 **Your turn.** Exercise 1(c)–(e) again uses $\bar{b} = 3/4$, $\bar{r} = 2$ and $R = 2$ percent. What is short-run output if
-(c) $\bar{a}_c$ rises by 1 point, (d) $\bar{a}_g$ falls by 2 points, or (e) $\bar{a}_{im}$ falls by 2 points? Use `demand_shock` to
+(c) $\bar{a}_c$ rises by 1 point, (d) $\bar{a}_g$ falls by 2 points, or (e) $\bar{a}_{im}$ falls by 2 points? Use `islandia` to
 find $\bar{a}$ in each case.
 
 <details><summary>Hint</summary>
 
-For (d), `demand_shock(a_g=18.0)` gives the new $\bar{a}$; then `is_curve(2.0, a=..., b=0.75, r_bar=2.0)`. Imports enter
+For (d), `islandia.change(a_g=18)["a"]` gives the new $\bar{a}$; then `pm.is_curve(R=2, a=..., b=0.75, r_bar=2)["Y_tilde"]`. Imports enter
 $\bar{a}$ with a minus sign, so watch the direction in (e).
 
 </details>
@@ -2222,7 +1084,7 @@ $\bar{a}$ with a minus sign, so watch the direction in (e).
 **Goal.** Answer Exercise 2(c): what happens when better information technology raises the marginal product of capital?
 
 Better technology makes new capital more productive, so $\bar{r}$ rises to $\bar{r}'$. The new IS curve crosses $\tilde{Y} = 0$ at the
-new, higher $\bar{r}'$ (the dotted line), so it lies **above** the old one: the curve shifts up. The real interest rate has not
+new, higher $\bar{r}'$, so it lies **above** the old one: the curve shifts up. The real interest rate has not
 changed, so it is now below the marginal product of capital. Firms want to borrow and invest, and output rises from $A$ to $B$:
 
 $$\tilde{Y}' = \bar{a} - \bar{b}\,(R - \bar{r}') = \bar{b}\,(\bar{r}' - \bar{r}) \quad \text{when } \bar{a} = 0 \text{ and } R = \bar{r}.$$
@@ -2230,32 +1092,7 @@ $$\tilde{Y}' = \bar{a} - \bar{b}\,(R - \bar{r}') = \bar{b}\,(\bar{r}' - \bar{r})
 The textbook gives no number for $\bar{r}'$. We start at $\bar{r}' = 6$ percent, one point above the baseline.
 
 ```{python}
-#| kind: widget
-# Fig. 9 with sliders: the new marginal product r-bar' starts at 6 percent
-interact(
-    is_experiment,
-    R_new=FloatSlider(value=5.0, min=2.0, max=8.0, step=0.5,
-                      description="new interest rate R′ (%)", style=WIDE),
-    a_new=FloatSlider(value=0.0, min=-4.0, max=4.0, step=0.5,
-                      description="new demand shock ā′", style=WIDE),
-    r_new=FloatSlider(value=6.0, min=3.0, max=7.0, step=0.25,
-                      description="new marginal product r̄′ (%)", style=WIDE),
-    b=FloatSlider(value=2.0, min=1.0, max=3.0, step=0.25,
-                  description="sensitivity of investment b̄", style=WIDE),
-);
-```
-
-```{python}
-#| kind: website
-# @title Website version: Fig. 9 with a precomputed slider for the new marginal product
-# one picture of Fig. 9 per value of r-bar'
-slider_figure(
-    is_experiment,
-    "r_new",
-    [5.0, 5.5, 6.0, 6.5, 7.0],     # the values of r-bar'
-    start=6.0,
-    label="new marginal product r̄′ (%)",
-)
+pm.is_curve().change(r_bar=6).plot()
 ```
 
 **Source.** Adapted from Fig. 11.9 in Jones (2024) (the textbook's answer to Exercise 2(c)), [*Macroeconomics*, 6th ed.](https://wwnorton.com/books/9781324063612)
@@ -2272,12 +1109,12 @@ slider_figure(
   rebuilds. In the short run, output can rise above potential.
 
 **Your turn.** Suppose $\bar{r}$ rises to 6 percent and, at the same time, consumers turn a little pessimistic, so that
-$\bar{a}' = -1$. What real interest rate keeps output at potential? Find it with the sliders, then check it with `is_curve`.
+$\bar{a}' = -1$. What real interest rate keeps output at potential? Find it with the sliders, then check it in the cell below.
 
 <details><summary>Hint</summary>
 
-Solve $0 = \bar{a}' - \bar{b}\,(R' - \bar{r}')$ for $R'$. Then check with `is_curve(R, a=-1.0, r_bar=6.0)` for your $R$. The
-$R'$ slider moves in steps of 0.5.
+Solve $0 = \bar{a}' - \bar{b}\,(R' - \bar{r}')$ for $R'$. Then check with `pm.is_curve(R=..., a=-1, r_bar=6)["Y_tilde"]` for your $R$. The
+slider of $R$ moves in steps of 0.2, but you can also type a number in the box beside it.
 
 </details>
 
@@ -2305,7 +1142,7 @@ $R'$ slider moves in steps of 0.5.
 
 ## Practice problems
 
-*Conceptual problems* apply the IS curve and the permanent-income idea to real episodes, *data-based problems* send you back to the U.S. data, and *modeling problems* use the chapter's interactive diagrams to answer policy questions; each one is labeled Basic, Intermediate or Challenge. Try every problem before you open its Hint and its Solution. The sliders of the modeling problems run in Colab (open the notebook with the badge at the top); on the website, use the website version of each figure above.
+*Conceptual problems* apply the IS curve and the permanent-income idea to real episodes, *data-based problems* send you back to the U.S. data, and *modeling problems* use the diagrams of the library to answer policy questions; each one is labeled Basic, Intermediate or Challenge. Try every problem before you open its Hint and its Solution. The sliders work on the website and in Colab.
 
 <!-- cell -->
 
@@ -2449,7 +1286,7 @@ The Fed cannot observe $\bar{a}$, $\bar{b}$ or $\bar{r}$ directly. It has to inf
 
 <!-- cell -->
 
-**Problem 4 (Basic): Two recoveries.** Fig. 6 shows two jumps in U.S. unemployment: the Great Recession and the Covid-19 shock of 2020. Use the monthly unemployment rate of the [U.S. Bureau of Labor Statistics (`UNRATE`, via FRED)](https://fred.stlouisfed.org/series/UNRATE) in `fig11-6.csv`.
+**Problem 4 (Basic): Two recoveries.** Fig. 6 shows two jumps in U.S. unemployment: the Great Recession and the Covid-19 shock of 2020. Use the monthly unemployment rate of the [U.S. Bureau of Labor Statistics (`UNRATE`, via FRED)](https://fred.stlouisfed.org/series/UNRATE), the column `actual` of the table `data` in the key numbers of Fig. 6.
 
 (a) For each episode, find the peak month (look in 2009–2012 and in 2020) and the first month after the peak with an unemployment rate at or below 4.8 percent, the CBO's long-run rate.
 
@@ -2465,6 +1302,7 @@ The Fed cannot observe $\bar{a}$, $\bar{b}$ or $\bar{r}$ directly. It has to inf
 
 ```{python}
 # Your answer here
+
 ```
 
 **Your answer:**
@@ -2473,14 +1311,14 @@ The Fed cannot observe $\bar{a}$, $\bar{b}$ or $\bar{r}$ directly. It has to inf
 
 <details><summary>Solution</summary>
 
-We read the file, label the rows by date, and run the same steps for both episodes in a loop.
+We run the same steps for both episodes in a loop.
 
 ```python
-unemp = pd.read_csv(DATA_URL + "fig11-6.csv", parse_dates=["date"]).set_index("date").unemployment_rate
+unemp = data["actual"]
 for start, end in [("2009-01", "2012-12"), ("2020-01", "2020-12")]:
-    peak = unemp.loc[start:end].idxmax()                 # the month with the highest rate
+    peak = unemp.loc[start:end].idxmax()
     after = unemp.loc[peak:]
-    back = after[after <= 4.8].index[0]                  # the first month at or below 4.8 percent
+    back = after[after <= 4.8].index[0]
     months = 12 * (back.year - peak.year) + (back.month - peak.month)
     speed = (unemp[peak] - unemp[back]) / months
     print(f"Peak {unemp[peak]:.1f}% in {peak:%B %Y}; at or below 4.8% from {back:%B %Y} ({unemp[back]:.1f}%)")
@@ -2504,7 +1342,7 @@ After the Great Recession, unemployment needed more than six years to fall from 
 
 <!-- cell -->
 
-**Problem 5 (Intermediate): How deep was the 2009 slump?** Okun's law from [Chapter 9](https://quarcs-lab.github.io/macro102-site/notebooks/ch09-an-introduction-to-the-short-run.html), $u - \bar{u} = -\tfrac{1}{2}\tilde{Y}$, can be turned around to read an output gap off an unemployment rate: $\tilde{Y} = -2\,(u - \bar{u})$. Take $\bar{u} = 4.8$ percent, the CBO's long-run rate, and use the fourth-quarter values in `fig11-6.csv`: the forecasts of the [Congressional Budget Office (February 2009)](https://www.cbo.gov/publication/20474), and the actual rate averaged over October to December, as in the Key numbers of Fig. 6.
+**Problem 5 (Intermediate): How deep was the 2009 slump?** Okun's law from [Chapter 9](https://quarcs-lab.github.io/macro102-site/notebooks/ch09-an-introduction-to-the-short-run.html), $u - \bar{u} = -\tfrac{1}{2}\tilde{Y}$, can be turned around to read an output gap off an unemployment rate: $\tilde{Y} = -2\,(u - \bar{u})$. Take $\bar{u} = 4.8$ percent, the CBO's long-run rate, and use the fourth-quarter values in the table `q4` of Fig. 6: the forecasts of the [Congressional Budget Office (February 2009)](https://www.cbo.gov/publication/20474), and the actual rate averaged over October to December.
 
 (a) Turn the actual rate, the CBO's no-stimulus forecast and its high estimate into output gaps for 2009 to 2015.
 
@@ -2516,12 +1354,13 @@ After the Great Recession, unemployment needed more than six years to fall from 
 
 <details><summary>Hint</summary>
 
-Keep the rows with `date.dt.month >= 10`, average them by year with `groupby`, and apply $-2\,(u - 4.8)$ to the whole table at once. In (c), compare the actual output gap with each CBO path. In (d), `.idxmax()` and `.idxmin()` give the year of the largest and the smallest value of a column, and `.corr()` gives the correlation of two columns.
+The table `q4` has one row for each year. Apply $-2\,(u - 4.8)$ to three of its columns at once. In (c), compare the actual output gap with each CBO path. In (d), `.idxmax()` and `.idxmin()` give the year of the largest and the smallest value of a column, and `.corr()` gives the correlation of two columns.
 
 </details>
 
 ```{python}
 # Your answer here
+
 ```
 
 **Your answer:**
@@ -2530,18 +1369,14 @@ Keep the rows with `date.dt.month >= 10`, average them by year with `groupby`, a
 
 <details><summary>Solution</summary>
 
-We average the fourth quarter of each year, apply Okun's law to every column at once, and add the differences that (b) and (c) ask for.
+We take the fourth quarters from `q4`, apply Okun's law to every column at once, and add the differences that (b) and (c) ask for.
 
 ```python
-cbo = pd.read_csv(DATA_URL + "fig11-6.csv", parse_dates=["date"])
-fourth_q = cbo[cbo.date.dt.month >= 10]                            # October, November and December
-u_q4 = fourth_q.groupby(fourth_q.date.dt.year)[["unemployment_rate", "cbo_no_stimulus", "cbo_high"]].mean()
-gaps = -2 * (u_q4 - 4.8)                                           # Okun's law with u_bar = 4.8 percent
-gaps.columns = ["actual", "no stimulus", "high estimate"]
+gaps = -2 * (q4[["actual", "no stimulus", "high estimate"]] - 4.8)
 gaps["stimulus effect (high)"] = gaps["high estimate"] - gaps["no stimulus"]
 gaps["actual minus high"] = gaps["actual"] - gaps["high estimate"]
 gaps["actual minus no stimulus"] = gaps["actual"] - gaps["no stimulus"]
-gaps.loc[2009:2015].round(2) + 0.0                                 # + 0.0 shows -0.0 as 0.0
+gaps.loc[2009:2015].round(2) + 0.0                                     # + 0.0 turns -0.0 into 0.0
 ```
 
 **(a)** The output gaps, in percent of potential output:
@@ -2587,7 +1422,7 @@ In the CBO's high estimate the stimulus did the most at the end of 2010 (3.80 po
 
 <!-- cell -->
 
-**Problem 6 (Intermediate): Investment swings, consumption smooths.** The IS curve says that business cycles run through investment, and the life-cycle model of Fig. 5 says that consumption is smooth. Check both claims with `spending_quarterly.csv`: U.S. real GDP, consumption and investment each quarter since 1947, from the U.S. Bureau of Economic Analysis via FRED ([`GDPC1`](https://fred.stlouisfed.org/series/GDPC1), [`PCECC96`](https://fred.stlouisfed.org/series/PCECC96), [`GPDIC1`](https://fred.stlouisfed.org/series/GPDIC1); prepared file [`data/ch11/spending_quarterly.csv`](https://github.com/quarcs-lab/macro102-site/blob/main/data/ch11/spending_quarterly.csv), see the [data notes](https://github.com/quarcs-lab/macro102-site/blob/main/data/ch11/README.md)).
+**Problem 6 (Intermediate): Investment swings, consumption smooths.** The IS curve says that business cycles run through investment, and the life-cycle model of Fig. 5 says that consumption is smooth. Check both claims with the data of U.S. real GDP, consumption and investment each quarter since 1947, from the U.S. Bureau of Economic Analysis via FRED ([`GDPC1`](https://fred.stlouisfed.org/series/GDPC1), [`PCECC96`](https://fred.stlouisfed.org/series/PCECC96), [`GPDIC1`](https://fred.stlouisfed.org/series/GPDIC1); prepared file [`data/ch11/spending_quarterly.csv`](https://github.com/quarcs-lab/macro102-site/blob/main/data/ch11/spending_quarterly.csv), see the [data notes](https://github.com/quarcs-lab/macro102-site/blob/main/data/ch11/README.md)).
 
 (a) Compute the growth rate of each series over four quarters, the percent change from the same quarter a year earlier. Measured by the standard deviation, how many times as volatile as GDP growth is investment growth? And consumption growth?
 
@@ -2597,12 +1432,14 @@ In the CBO's high estimate the stimulus did the most at the end of 2010 (3.80 po
 
 <details><summary>Hint</summary>
 
-`spending.shift(4)` moves every column down four rows, so `100 * (spending / spending.shift(4) - 1)` is the four-quarter growth rate. `.std()` gives the standard deviation of each column. To drop two years, keep the rows with `(growth.index.year < 2020) | (growth.index.year > 2021)`, where `|` means "or".
+The answer cell reads the file. `spending.shift(4)` moves every column down four rows, so `100 * (spending / spending.shift(4) - 1)` is the four-quarter growth rate. `.std()` gives the standard deviation of each column. To drop two years, keep the rows with `(growth.index.year < 2020) | (growth.index.year > 2021)`, where `|` means "or".
 
 </details>
 
 ```{python}
 # Your answer here
+DATA_URL = "https://raw.githubusercontent.com/quarcs-lab/macro102-site/main/data/ch11/"     # the data files of this chapter
+spending = pd.read_csv(DATA_URL + "spending_quarterly.csv", parse_dates=["date"]).set_index("date")
 ```
 
 **Your answer:**
@@ -2614,7 +1451,6 @@ In the CBO's high estimate the stimulus did the most at the end of 2010 (3.80 po
 **(a)** We compute the growth rates of all three columns at once and compare their standard deviations with GDP's.
 
 ```python
-spending = pd.read_csv(DATA_URL + "spending_quarterly.csv", parse_dates=["date"]).set_index("date")
 growth = (100 * (spending / spending.shift(4) - 1)).dropna()       # percent change from a year earlier
 volatility = growth.std()
 for name in ["gdp", "consumption", "investment"]:
@@ -2673,22 +1509,19 @@ In 33 quarters GDP was below its level a year earlier. Investment fell by more t
 
 <details><summary>Hint</summary>
 
-Move $T$ first and read consumption in the title. Then raise the retirement age one year at a time. In the answer cell, `lifetime_consumption(retire=66, T=88)[0]` gives the number for one case.
+The graph starts with $T = 88$: read consumption in the sentence above it. Then raise the retirement age one year at a time. In the answer cell, `pm.life_cycle(retire=66, T=88)["C"]` gives the number for one case.
 
 </details>
 
 ```{python}
-#| kind: widget
-interact(life_cycle,
-         y_low=fixed(1.0), y_high=fixed(7.5),
-         retire=IntSlider(value=65, min=60, max=75, step=1, description="retirement age", style=WIDE),
-         T=IntSlider(value=80, min=80, max=95, step=1, description="length of life T (years)", style=WIDE));
+pm.life_cycle(name="a household with a longer life").change(T=88).plot()
 ```
 
 **Source.** The model of Fig. 5 above, adapted from Fig. 11.5 in Jones (2024), [*Macroeconomics*, 6th ed.](https://wwnorton.com/books/9781324063612)
 
 ```{python}
 # Your answer here
+
 ```
 
 **Your answer:**
@@ -2697,15 +1530,13 @@ interact(life_cycle,
 
 <details><summary>Solution</summary>
 
-**(a)** With $T = 88$ and retirement at 65, the title reads 3.03. Consumption falls by $3.23 - 3.03 = 0.20$, about 6 percent. Lifetime income rises only by the low retirement income of the 8 extra years, but it now has to pay for 8 more years of consumption. So every year gets a little less, and people save more while they work.
+**(a)** With $T = 88$ and retirement at 65, consumption is 3.03. Consumption falls by $3.23 - 3.03 = 0.20$, about 6 percent. Lifetime income rises only by the low retirement income of the 8 extra years, but it now has to pay for 8 more years of consumption. So every year gets a little less, and people save more while they work.
 
-**(b)** At 66 consumption is 3.11 and at 67 it is 3.18, still below 3.23. At 68 it is 3.25, so the lowest retirement age that keeps consumption at its old level is **68**. The model functions confirm it:
+**(b)** At 66 consumption is 3.11 and at 67 it is 3.18, still below 3.23. At 68 it is 3.25, so the lowest retirement age that keeps consumption at its old level is **68**. The library confirms it:
 
 ```python
-baseline = lifetime_consumption()[0]                     # T = 80, retirement at 65
-for retire in [65, 66, 67, 68]:
-    c_new = lifetime_consumption(retire=retire, T=88)[0]
-    print(f"T = 88, retire at {retire}: consumption {c_new:.2f}   (baseline {baseline:.2f})")
+for retire in (65, 66, 67, 68):
+    print(f"T = 88, retire at {retire}: consumption {pm.life_cycle(retire=retire, T=88)['C']:.2f}   (baseline {pm.life_cycle()['C']:.2f})")
 ```
 
 ```
@@ -2721,32 +1552,29 @@ Working 3 of the 8 extra years is enough, because each extra working year turns 
 
 <!-- cell -->
 
-**Problem 8 (Challenge): Cooling a boom when the slope is uncertain.** A hypothetical economy is overheating: a demand boom has raised the aggregate demand shock to $\bar{a}' = 3$, with $\bar{r} = 5$ percent. The central bank wants output back at potential. Its staff's best guess for the sensitivity of investment is $\bar{b} = 2$, but the true value could be anywhere from 1 to 3. In the diagram, point $B$ is the economy at the interest rate you choose.
+**Problem 8 (Challenge): Cooling a boom when the slope is uncertain.** A hypothetical economy is overheating: a demand boom has raised the aggregate demand shock to $\bar{a}' = 3$, with $\bar{r} = 5$ percent. The central bank wants output back at potential. Its staff's best guess for the sensitivity of investment is $\bar{b} = 2$, but the true value could be anywhere from 1 to 3. In the diagram, the full point is the economy at the interest rate you choose.
 
 (a) Which real interest rate $R'$ brings output back to potential if $\bar{b} = 2$?
 
 (b) Keep that $R'$. What is the output gap if the true $\bar{b}$ is 1, 1.5, 2.5 or 3?
 
-(c) Suppose $\bar{b}$ is equally likely to be 1, 2 or 3, and the central bank wants the smallest average squared output gap. Compare $R' = 6.0$, $6.25$ and $6.5$ percent with `is_curve`. Which is best? What does this say about how far a central bank should move when it is unsure how strongly investment reacts?
+(c) Suppose $\bar{b}$ is equally likely to be 1, 2 or 3, and the central bank wants the smallest average squared output gap. Compare $R' = 6.0$, $6.25$ and $6.5$ percent. Which is best? What does this say about how far a central bank should move when it is unsure how strongly investment reacts?
 
 <details><summary>Hint</summary>
 
-(a) Solve $0 = 3 - 2\,(R' - 5)$. (b) Keep $R'$ fixed and move only the $\bar{b}$ slider. (c) Loop over the three rates and, inside, over the three values of $\bar{b}$; add up the squared gaps `is_curve(R_new, a=3.0, b=b) ** 2` and divide by 3.
+(a) Solve $0 = 3 - 2\,(R' - 5)$. (b) Keep $R'$ fixed and move only the $\bar{b}$ slider. (c) Loop over the three rates and, inside, over the three values of $\bar{b}$; add up the squared gaps `pm.is_curve(R=R, a=3, b=b)["Y_tilde"] ** 2` and divide by 3.
 
 </details>
 
 ```{python}
-#| kind: widget
-interact(is_experiment,
-         R_new=FloatSlider(value=5.0, min=5.0, max=8.0, step=0.25, description="new interest rate R′ (%)", style=WIDE),
-         a_new=fixed(3.0), r_new=fixed(5.0),
-         b=FloatSlider(value=2.0, min=1.0, max=3.0, step=0.25, description="sensitivity of investment b̄", style=WIDE));
+pm.is_curve(name="an overheating economy").change(a=3).plot()
 ```
 
 **Source.** The model of Figs. 3 and 4 above, adapted from Figs. 11.3 and 11.4 in Jones (2024), [*Macroeconomics*, 6th ed.](https://wwnorton.com/books/9781324063612)
 
 ```{python}
 # Your answer here
+
 ```
 
 **Your answer:**
@@ -2755,7 +1583,7 @@ interact(is_experiment,
 
 <details><summary>Solution</summary>
 
-**(a)** Set equation (3) to zero: $0 = 3 - 2\,(R' - 5)$, so $R' - 5 = 3/2$ and $R' = 6.5$ percent. With the slider at 6.5, point $B$ sits at $\tilde{Y} = 0$.
+**(a)** Set equation (3) to zero: $0 = 3 - 2\,(R' - 5)$, so $R' - 5 = 3/2$ and $R' = 6.5$ percent. With `R` at 6.5 (type it in the box beside the slider), the point sits at $\tilde{Y} = 0$.
 
 **(b)** At $R' = 6.5$ the output gap is $\tilde{Y} = 3 - \bar{b} \times 1.5$:
 
@@ -2768,12 +1596,9 @@ If investment reacts less than the staff thinks, the boom continues; if it react
 **(c)** The code adds up the squared gaps for each candidate rate:
 
 ```python
-for R_new in [6.0, 6.25, 6.5]:
-    total = 0.0
-    for b in [1.0, 2.0, 3.0]:
-        gap = is_curve(R_new, a=3.0, b=b)                # equation (3) with r_bar = 5
-        total = total + gap ** 2
-    print(f"R' = {R_new:.2f}%: average squared output gap = {total / 3:.3f}")
+for R in (6, 6.25, 6.5):
+    gaps = [pm.is_curve(R=R, a=3, b=b)["Y_tilde"] for b in (1, 2, 3)]
+    print(f"R' = {R:.2f}%: average squared output gap = {sum(gap ** 2 for gap in gaps) / 3:.3f}")
 ```
 
 ```
@@ -2802,23 +1627,19 @@ Because $\bar{b}$ multiplies the hike, a bigger hike also makes the result more 
 
 <details><summary>Hint</summary>
 
-Set the marginal product slider to 5.75 and move the interest rate and the slope. In equation (3) with $\bar{a} = 0$, output depends only on $\bar{b}$ times the gap $R - \bar{r}$.
+The graph starts with the marginal product at 5.75. Move the interest rate and the slope, or type a number in the box beside a slider. In equation (3) with $\bar{a} = 0$, output depends only on $\bar{b}$ times the gap $R - \bar{r}$.
 
 </details>
 
 ```{python}
-#| kind: widget
-interact(is_experiment,
-         R_new=FloatSlider(value=5.0, min=4.5, max=6.5, step=0.25, description="new interest rate R′ (%)", style=WIDE),
-         a_new=fixed(0.0),
-         r_new=FloatSlider(value=5.75, min=4.5, max=6.5, step=0.25, description="new marginal product r̄′ (%)", style=WIDE),
-         b=FloatSlider(value=2.0, min=1.0, max=3.0, step=0.25, description="sensitivity of investment b̄", style=WIDE));
+pm.is_curve(name="an economy with a higher r-star").change(r_bar=5.75).plot()
 ```
 
 **Source.** The model of Fig. 9 above, adapted from Fig. 11.9 in Jones (2024), [*Macroeconomics*, 6th ed.](https://wwnorton.com/books/9781324063612)
 
 ```{python}
 # Your answer here
+
 ```
 
 **Your answer:**
@@ -2834,17 +1655,15 @@ interact(is_experiment,
 **(c)** With $R' = 5.25$ the gap is $R' - \bar{r}' = -0.5$, so $\tilde{Y} = 0.5\,\bar{b}$:
 
 ```python
-for b in [1.0, 2.0, 3.0]:
-    hold = is_curve(5.0, b=b, r_bar=5.75)                # the central bank keeps R at 5 percent
-    late = is_curve(5.25, b=b, r_bar=5.75)               # it sees only part of the rise in r_bar
-    right = is_curve(5.75, b=b, r_bar=5.75)              # it follows r_bar one for one
-    print(f"b = {b:.0f}: R = 5.00 -> Y~ = {hold:+.2f}%,  R = 5.25 -> {late:+.2f}%,  R = 5.75 -> {right:+.2f}%")
+for b in (1, 2, 3):
+    gaps = [pm.is_curve(R=R, b=b, r_bar=5.75)["Y_tilde"] for R in (5, 5.25, 5.75)]
+    print(f"b = {b}: R = 5.00 -> {gaps[0]:+.2f}%,  R = 5.25 -> {gaps[1]:+.2f}%,  R = 5.75 -> {gaps[2]:+.2f}%")
 ```
 
 ```
-b = 1: R = 5.00 -> Y~ = +0.75%,  R = 5.25 -> +0.50%,  R = 5.75 -> +0.00%
-b = 2: R = 5.00 -> Y~ = +1.50%,  R = 5.25 -> +1.00%,  R = 5.75 -> +0.00%
-b = 3: R = 5.00 -> Y~ = +2.25%,  R = 5.25 -> +1.50%,  R = 5.75 -> +0.00%
+b = 1: R = 5.00 -> +0.75%,  R = 5.25 -> +0.50%,  R = 5.75 -> +0.00%
+b = 2: R = 5.00 -> +1.50%,  R = 5.25 -> +1.00%,  R = 5.75 -> +0.00%
+b = 3: R = 5.00 -> +2.25%,  R = 5.25 -> +1.50%,  R = 5.75 -> +0.00%
 ```
 
 The same mistake of half a point costs 0.5, 1.0 or 1.5 percent of output. A mistake about r-star is most costly when the IS curve is flat (a large $\bar{b}$), because then output reacts strongly to any gap between $R$ and $\bar{r}$. This is the other side of Problem 8: there the uncertain slope argued for caution, while here an uncertain r-star does the most harm exactly when policy is most powerful.
@@ -2855,7 +1674,7 @@ The same mistake of half a point costs 0.5, 1.0 or 1.5 percent of output. A mist
 
 **Problem 10 (Challenge): Automatic stabilizers and the multiplier.** Taxes and transfers cushion household income when output falls: people who earn less pay less tax, and those who lose their job may receive unemployment benefits. In the discussion-paper version of their study ([IZA Discussion Paper 4310](https://www.iza.org/publications/dp/4310/automatic-stabilizers-and-economic-crisis-us-vs-europe)), Dolls, Fuest and Peichl estimate that these **automatic stabilizers** absorb 48 percent of the income lost in an unemployment shock in the European Union, against 34 percent in the United States; the version published in the [*Journal of Public Economics*, 2012](https://doi.org/10.1016/j.jpubeco.2011.11.001) puts the EU figure at 47 percent. As a simplification, suppose that when output falls by 1 percent of potential, household income before taxes and transfers falls by as much, the stabilizers absorb a share $s$ of that fall, and households spend half of what is left right away. Then the consumption response of the multiplier block is $\bar{x} = 0.5\,(1 - s)$.
 
-The diagram below draws equation (5) as an ordinary IS curve whose demand shock and slope are both divided by $1 - \bar{x}$, so its title shows $\bar{a}/(1-\bar{x})$ and $\bar{b}/(1-\bar{x})$.
+The diagram below draws equation (5), an IS curve whose demand shock and sensitivity are both divided by $1 - \bar{x}$.
 
 (a) Compute $\bar{x}$ and the multiplier $1/(1-\bar{x})$ for the EU and for the United States.
 
@@ -2872,22 +1691,14 @@ The diagram below draws equation (5) as an ordinary IS curve whose demand shock 
 </details>
 
 ```{python}
-#| kind: widget
-def is_with_multiplier(R_new=5.0, a=-2.0, x=0.33):
-    """Equation (5) on the diagram of Fig. 3: the demand shock and the slope are both divided by 1 - x."""
-    return is_experiment(R_new, a / (1 - x), R_BAR, B_BAR / (1 - x))
-
-
-interact(is_with_multiplier,
-         R_new=FloatSlider(value=5.0, min=3.5, max=5.5, step=0.5, description="real interest rate R′ (%)", style=WIDE),
-         a=FloatSlider(value=-2.0, min=-2.5, max=0.0, step=0.5, description="demand shock ā", style=WIDE),
-         x=FloatSlider(value=0.33, min=0.0, max=0.5, step=0.01, description="consumption response x̄", style=WIDE));
+pm.is_curve(x=0.33, name="an economy with stabilizers").change(a=-2).plot()
 ```
 
 **Source.** The model of Fig. 3 above with the multiplier of equation (5), adapted from Fig. 11.3 in Jones (2024), [*Macroeconomics*, 6th ed.](https://wwnorton.com/books/9781324063612)
 
 ```{python}
 # Your answer here
+
 ```
 
 **Your answer:**
@@ -2898,26 +1709,25 @@ interact(is_with_multiplier,
 
 **(a)** EU: $\bar{x} = 0.5 \times (1 - 0.48) = 0.26$, so the multiplier is $1/0.74 = 1.35$. United States: $\bar{x} = 0.5 \times (1 - 0.34) = 0.33$, so the multiplier is $1/0.67 = 1.49$. Stronger stabilizers mean that a fall in output cuts disposable income, and so consumption, by less, which weakens the chain of spending rounds.
 
-**(b)** At $R = \bar{r}$, equation (5) gives $\tilde{Y} = \bar{a}/(1 - \bar{x})$: $-2 \times 1.35 = -2.70$ percent in the EU case and $-2 \times 1.49 = -2.99$ percent in the U.S. case. With the sliders at $\bar{a} = -2$, $R' = 5$ and $\bar{x} = 0.26$ or $0.33$, the title shows the same numbers. The model functions confirm them:
+**(b)** At $R = \bar{r}$, equation (5) gives $\tilde{Y} = \bar{a}/(1 - \bar{x})$: $-2 \times 1.35 = -2.70$ percent in the EU case and $-2 \times 1.49 = -2.99$ percent in the U.S. case. With $\bar{x}$ at $0.26$ or $0.33$, the graph shows the same numbers. The library confirms them:
 
 ```python
 for name, s in [("EU", 0.48), ("U.S.", 0.34)]:
-    x_bar = 0.5 * (1 - s)                                # consumption response to short-run output
-    at_5 = multiplier(x_bar) * is_curve(5.0, a=-2.0)     # equation (5) at R = r_bar
-    at_4 = multiplier(x_bar) * is_curve(4.0, a=-2.0)     # equation (5) after a cut to 4 percent
-    print(f"{name}: x = {x_bar:.2f}, multiplier {multiplier(x_bar):.2f}, Y~ = {at_5:.2f}% at R = 5, {at_4:.2f}% at R = 4")
+    economy = pm.is_curve(a=-2, x=0.5 * (1 - s))
+    print(f"{name}: x = {economy['x']:.2f}, multiplier {economy['multiplier']:.2f}, "
+          f"gap {economy['Y_tilde']:.2f}% at R = 5, {economy.change(R=4)['Y_tilde']:.2f}% at R = 4")
 ```
 
 ```
-EU: x = 0.26, multiplier 1.35, Y~ = -2.70% at R = 5, 0.00% at R = 4
-U.S.: x = 0.33, multiplier 1.49, Y~ = -2.99% at R = 5, 0.00% at R = 4
+EU: x = 0.26, multiplier 1.35, gap -2.70% at R = 5, 0.00% at R = 4
+U.S.: x = 0.33, multiplier 1.49, gap -2.99% at R = 5, 0.00% at R = 4
 ```
 
 **(c)** Output is back at potential when the numerator of equation (5) is zero:
 
 $$\frac{\bar{a} - \bar{b}\,(R' - \bar{r})}{1 - \bar{x}} = 0 \quad\Longleftrightarrow\quad \bar{a} - \bar{b}\,(R' - \bar{r}) = 0 \quad\Longleftrightarrow\quad R' = \bar{r} + \frac{\bar{a}}{\bar{b}} = 5 + \frac{-2}{2} = 4 \text{ percent}.$$
 
-$\bar{x}$ has dropped out. The multiplier enlarges the shock, but it enlarges the effect of the rate cut by exactly as much, so the same cut of 1 point works in both cases. Move the $\bar{x}$ slider with $R' = 4$: point $B$ stays at $\tilde{Y} = 0$.
+$\bar{x}$ has dropped out. The multiplier enlarges the shock, but it enlarges the effect of the rate cut by exactly as much, so the same cut of 1 point works in both cases. Move the $\bar{x}$ slider with $R' = 4$: the point stays at $\tilde{Y} = 0$.
 
 **(d)** A member of the euro area cannot use (c): the common central bank sets one interest rate for the whole area and does not react to a shock that hits only one country. Then the whole multiplied shock lands on output, and the multiplier decides how deep the recession is. In our numbers, the EU-style stabilizers make the fall 2.70 instead of 2.99 percent, about a tenth smaller, without any decision by the government. The authors' own measure of demand stabilization points the same way: 23 to 32 percent in the EU, against 19 percent in the United States, in the discussion paper.
 
