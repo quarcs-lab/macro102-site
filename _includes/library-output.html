@@ -12,8 +12,11 @@
 .cell-output-display:has(> div > table.gt_table) { max-width: 820px; }
 /* Version 0.10.0 of the library makes everything with the name "small" narrow, and Quarto gives this name to each pandas table */
 main table.dataframe.small { max-width: 100%; color: inherit; line-height: inherit; font-size: .875em; font-weight: inherit; }
-/* The equations of .steps() have their names at the right: a little smaller, they fit the column, and on a phone they scroll */
-.cell-output-markdown > p:has(> .math.inline:only-child) { max-width: 100%; overflow-x: auto; overflow-y: hidden; font-size: .86em; padding-block: .3rem; }
+/* The equations of .equations() and .steps(): a long one scrolls on its own, also on a phone */
+.cell-output-markdown > p:has(> .math.inline:only-child) {
+  max-width: 100%; overflow-x: auto; overflow-y: hidden; padding-block: .3rem;
+  scrollbar-width: thin; scrollbar-color: var(--bs-border-color) transparent;
+}
 @media screen {
   body.quarto-dark .cell-output-display:has(> iframe[srcdoc]),
   body.quarto-dark .cell-output-display:has(> div > table.gt_table) {
@@ -56,12 +59,32 @@ main table.dataframe.small { max-width: 100%; color: inherit; line-height: inher
       new frame.contentWindow.ResizeObserver(set).observe(page.body);
     } catch (e) { /* not readable from here: the height of the library stays */ }
   }
+  /* Version 0.10.0 writes the name of an equation at its right, where the column ends. Here it goes below its equation. */
+  function names(tex) {
+    return tex.replace(/\s*&&\s*\\text\{((?:[^{}\\]|\\.)*)\}/g, function (all, name) {
+      var lines = [""];
+      name.split(" ").forEach(function (word) {
+        if ((lines[lines.length - 1] + word).length > 46) lines.push("");
+        lines[lines.length - 1] += word + " ";
+      });
+      return lines.map(function (line) { return " \\\\ &\\;{\\small \\text{" + line.trim() + "}}"; }).join("");
+    }).replace(/\\\\\[4pt\]/g, "\\\\[10pt]");
+  }
+  function below() {
+    Array.prototype.forEach.call(document.querySelectorAll(".cell-output-markdown .math.inline"), function (math) {
+      if (!math.children.length && math.textContent.indexOf("&&") > 0) math.textContent = names(math.textContent);
+    });
+  }
   function start() {
     Array.prototype.forEach.call(document.querySelectorAll(".cell-output-display iframe[srcdoc]"), function (frame) {
       frame.addEventListener("load", function () { fit(frame); });
       fit(frame);
     });
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+  /* "window" and "true": MathJax listens there in this way too, so the names move before MathJax draws the equations */
+  if (document.readyState === "loading") {
+    window.addEventListener("DOMContentLoaded", below, true);
+    document.addEventListener("DOMContentLoaded", start);
+  } else { below(); start(); }
 })();
 </script>
